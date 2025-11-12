@@ -1,0 +1,542 @@
+@page "/dashboard"
+@inject ApiService ApiService
+@inject AuthorizationService AuthService
+@inject NotificacaoService NotificacaoService
+@inject NavigationManager Navigation
+
+<PageTitle>Dashboard - Suporte TI</PageTitle>
+
+<div class="dashboard animate-fadeIn">
+    <div class="dashboard-header">
+        <div>
+            <h1 class="page-title">
+                @AuthService.PerfilAtual.ObterIcone() Dashboard 
+                <span class="text-primary">@AuthService.PerfilAtual.ObterTexto()</span>
+            </h1>
+            <p class="page-subtitle">Bem-vindo, @ApiService.UsuarioEmail</p>
+        </div>
+        <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/novo-chamado")'>
+            <span>➕</span>
+            <span>Novo Chamado</span>
+        </button>
+    </div>
+
+    @if (_carregando)
+    {
+        <div class="loading-container">
+            <div class="spinner spinner-lg"></div>
+            <p>Carregando estatísticas...</p>
+        </div>
+    }
+    else
+    {
+        <!-- Cards de Estatísticas -->
+        <div class="stats-grid">
+            <div class="stat-card stat-card-primary animate-fadeInUp">
+                <div class="stat-icon">📋</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.TotalChamados</div>
+                    <div class="stat-label">Total de Chamados</div>
+                </div>
+            </div>
+
+            <div class="stat-card stat-card-info animate-fadeInUp" style="animation-delay: 0.1s">
+                <div class="stat-icon">🆕</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.ChamadosAbertos</div>
+                    <div class="stat-label">Chamados Abertos</div>
+                </div>
+            </div>
+
+            <div class="stat-card stat-card-warning animate-fadeInUp" style="animation-delay: 0.2s">
+                <div class="stat-icon">⚙️</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.ChamadosEmAndamento</div>
+                    <div class="stat-label">Em Andamento</div>
+                </div>
+            </div>
+
+            <div class="stat-card stat-card-success animate-fadeInUp" style="animation-delay: 0.3s">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.ChamadosResolvidos</div>
+                    <div class="stat-label">Resolvidos</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção Principal -->
+        <div class="dashboard-content">
+            <div class="dashboard-main">
+                <!-- Chamados Recentes -->
+                <div class="card animate-fadeInUp" style="animation-delay: 0.4s">
+                    <div class="card-header">
+                        <h2>📌 Chamados Recentes</h2>
+                        <button class="btn btn-sm btn-outline" @onclick='() => Navigation.NavigateTo("/chamados")'>
+                            Ver Todos
+                        </button>
+                    </div>
+                    <div class="card-body" style="padding: 0;">
+                        @if (_chamadosRecentes.Any())
+                        {
+                            <div class="chamados-list">
+                                @foreach (var chamado in _chamadosRecentes.Take(5))
+                                {
+                                    <div class="chamado-item" @onclick='() => Navigation.NavigateTo($"/chamado/{chamado.Id}")'>
+                                        <div class="chamado-item-header">
+                                            <span class="chamado-item-id">#@chamado.Id</span>
+                                            <Badge Texto="@chamado.Status" Tipo="@ObterTipoStatus(chamado.Status)" />
+                                        </div>
+                                        <div class="chamado-item-title">@chamado.Titulo</div>
+                                        <div class="chamado-item-footer">
+                                            <span>@ObterIconeCategoria(chamado.Categoria) @chamado.Categoria</span>
+                                            <span>•</span>
+                                            <span>@FormatarData(chamado.CriadoEm)</span>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📭</div>
+                                <div class="empty-state-title">Nenhum chamado encontrado</div>
+                                <div class="empty-state-message">Comece criando um novo chamado</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Ações Rápidas -->
+                @if (AuthService.EhGestor || AuthService.EhTecnico)
+                {
+                    <div class="card animate-fadeInUp" style="animation-delay: 0.5s">
+                        <div class="card-header">
+                            <h2>⚡ Ações Rápidas</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="quick-actions">
+                                <button class="quick-action-btn" @onclick='() => Navigation.NavigateTo("/chamados?status=aberto")'>
+                                    <span class="quick-action-icon">🆕</span>
+                                    <span class="quick-action-text">Ver Abertos</span>
+                                    <span class="quick-action-count">@_stats.ChamadosAbertos</span>
+                                </button>
+                                
+                                <button class="quick-action-btn" @onclick='() => Navigation.NavigateTo("/chamados?prioridade=urgente")'>
+                                    <span class="quick-action-icon">🔥</span>
+                                    <span class="quick-action-text">Urgentes</span>
+                                    <span class="quick-action-count">@_stats.ChamadosUrgentes</span>
+                                </button>
+                                
+                                @if (AuthService.PodeVisualizarRelatorios)
+                                {
+                                    <button class="quick-action-btn" @onclick='() => Navigation.NavigateTo("/relatorios")'>
+                                        <span class="quick-action-icon">📊</span>
+                                        <span class="quick-action-text">Relatórios</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="dashboard-sidebar">
+                <!-- Distribuição por Status -->
+                <div class="card animate-fadeInUp" style="animation-delay: 0.6s">
+                    <div class="card-header">
+                        <h3>📊 Por Status</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="distribution-list">
+                            @foreach (var item in _stats.ChamadosPorStatus.OrderByDescending(x => x.Value))
+                            {
+                                <div class="distribution-item">
+                                    <div class="distribution-label">@item.Key</div>
+                                    <div class="distribution-bar">
+                                        <div class="distribution-fill" 
+                                             style="width: @CalcularPorcentagem(item.Value, _stats.TotalChamados)%; background: @ObterCorStatus(item.Key);"></div>
+                                    </div>
+                                    <div class="distribution-value">@item.Value</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Distribuição por Categoria -->
+                <div class="card animate-fadeInUp" style="animation-delay: 0.7s">
+                    <div class="card-header">
+                        <h3>🏷️ Por Categoria</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="distribution-list">
+                            @foreach (var item in _stats.ChamadosPorCategoria.OrderByDescending(x => x.Value).Take(5))
+                            {
+                                <div class="distribution-item">
+                                    <div class="distribution-label">@ObterIconeCategoria(item.Key) @item.Key</div>
+                                    <div class="distribution-bar">
+                                        <div class="distribution-fill" 
+                                             style="width: @CalcularPorcentagem(item.Value, _stats.TotalChamados)%; background: var(--primary-color);"></div>
+                                    </div>
+                                    <div class="distribution-value">@item.Value</div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .dashboard {
+        animation: fadeIn var(--transition-base);
+    }
+
+    .dashboard-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .page-title {
+        font-size: var(--font-size-3xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .page-subtitle {
+        color: var(--text-secondary);
+        font-size: var(--font-size-lg);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: var(--border-radius-lg);
+        padding: var(--spacing-lg);
+        box-shadow: var(--shadow-md);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        transition: all var(--transition-base);
+        border-left: 4px solid;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-xl);
+    }
+
+    .stat-card-primary { border-left-color: var(--primary-color); }
+    .stat-card-success { border-left-color: var(--success-color); }
+    .stat-card-warning { border-left-color: var(--warning-color); }
+    .stat-card-info { border-left-color: var(--info-color); }
+
+    .stat-icon {
+        font-size: 3rem;
+        opacity: 0.8;
+    }
+
+    .stat-content {
+        flex: 1;
+    }
+
+    .stat-value {
+        font-size: var(--font-size-3xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        line-height: 1;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .stat-label {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .dashboard-content {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: var(--spacing-lg);
+    }
+
+    .chamados-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .chamado-item {
+        padding: var(--spacing-md);
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: background var(--transition-fast);
+    }
+
+    .chamado-item:last-child {
+        border-bottom: none;
+    }
+
+    .chamado-item:hover {
+        background: var(--gray-50);
+    }
+
+    .chamado-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .chamado-item-id {
+        font-weight: var(--font-weight-bold);
+        color: var(--primary-color);
+    }
+
+    .chamado-item-title {
+        font-size: var(--font-size-base);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-xs);
+        font-weight: var(--font-weight-medium);
+    }
+
+    .chamado-item-footer {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        display: flex;
+        gap: var(--spacing-xs);
+        align-items: center;
+    }
+
+    .quick-actions {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+
+    .quick-action-btn {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-md);
+        background: var(--gray-50);
+        border: 2px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+        font-size: var(--font-size-base);
+    }
+
+    .quick-action-btn:hover {
+        border-color: var(--primary-color);
+        background: var(--primary-light);
+        transform: translateX(4px);
+    }
+
+    .quick-action-icon {
+        font-size: 1.5rem;
+    }
+
+    .quick-action-text {
+        flex: 1;
+        font-weight: var(--font-weight-medium);
+        color: var(--text-primary);
+    }
+
+    .quick-action-count {
+        background: var(--primary-color);
+        color: white;
+        padding: 4px 12px;
+        border-radius: var(--border-radius-full);
+        font-weight: var(--font-weight-bold);
+        font-size: var(--font-size-sm);
+    }
+
+    .distribution-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+
+    .distribution-item {
+        display: grid;
+        grid-template-columns: 1fr 2fr auto;
+        gap: var(--spacing-sm);
+        align-items: center;
+    }
+
+    .distribution-label {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .distribution-bar {
+        height: 8px;
+        background: var(--gray-200);
+        border-radius: var(--border-radius-full);
+        overflow: hidden;
+    }
+
+    .distribution-fill {
+        height: 100%;
+        border-radius: var(--border-radius-full);
+        transition: width var(--transition-slow);
+    }
+
+    .distribution-value {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        min-width: 30px;
+        text-align: right;
+    }
+
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--spacing-2xl);
+        gap: var(--spacing-md);
+    }
+
+    @@media (max-width: 1024px) {
+        .dashboard-content {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .dashboard-header {
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .page-title {
+            font-size: var(--font-size-2xl);
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+@code {
+    private bool _carregando = true;
+    private List<ChamadoDto> _chamadosRecentes = new();
+    private DashboardStats _stats = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarDados();
+    }
+
+    private async Task CarregarDados()
+    {
+        _carregando = true;
+
+        try
+        {
+            var chamados = await ApiService.ObterChamadosAsync();
+            _chamadosRecentes = chamados.OrderByDescending(c => c.CriadoEm).ToList();
+
+            // Calcular estatísticas
+            _stats.TotalChamados = chamados.Count;
+            _stats.ChamadosAbertos = chamados.Count(c => c.Status.ToLower() == "aberto");
+            _stats.ChamadosEmAndamento = chamados.Count(c => c.Status.ToLower().Contains("andamento"));
+            _stats.ChamadosResolvidos = chamados.Count(c => c.Status.ToLower() == "resolvido");
+            _stats.ChamadosUrgentes = chamados.Count(c => c.Prioridade.ToLower().Contains("urgente") || c.Prioridade.ToLower().Contains("crítica"));
+
+            // Distribuição por status
+            _stats.ChamadosPorStatus = chamados
+                .GroupBy(c => c.Status)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            // Distribuição por categoria
+            _stats.ChamadosPorCategoria = chamados
+                .GroupBy(c => c.Categoria)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            NotificacaoService.NotificarSucesso("Dashboard atualizado com sucesso!");
+        }
+        catch (Exception ex)
+        {
+            NotificacaoService.NotificarErro($"Erro ao carregar dados: {ex.Message}");
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private string ObterTipoStatus(string status) => status.ToLower() switch
+    {
+        "aberto" => "primary",
+        "em andamento" => "warning",
+        "resolvido" => "success",
+        "fechado" => "secondary",
+        _ => "secondary"
+    };
+
+    private string ObterCorStatus(string status) => status.ToLower() switch
+    {
+        "aberto" => "var(--primary-color)",
+        "em andamento" => "var(--warning-color)",
+        "resolvido" => "var(--success-color)",
+        "fechado" => "var(--gray-500)",
+        _ => "var(--gray-400)"
+    };
+
+    private string ObterIconeCategoria(string categoria) => categoria.ToLower() switch
+    {
+        "hardware" => "💻",
+        "software" => "📱",
+        "rede" => "🌐",
+        "impressora" => "🖨️",
+        "email" => "📧",
+        "sistema" => "⚙️",
+        "acesso" => "🔑",
+        _ => "📦"
+    };
+
+    private double CalcularPorcentagem(int valor, int total)
+    {
+        if (total == 0) return 0;
+        return Math.Round((double)valor / total * 100, 1);
+    }
+
+    private string FormatarData(DateTime data)
+    {
+        var diferenca = DateTime.Now - data;
+        
+        if (diferenca.TotalMinutes < 1) return "agora";
+        if (diferenca.TotalMinutes < 60) return $"{(int)diferenca.TotalMinutes}min atrás";
+        if (diferenca.TotalHours < 24) return $"{(int)diferenca.TotalHours}h atrás";
+        if (diferenca.TotalDays < 7) return $"{(int)diferenca.TotalDays}d atrás";
+        
+        return data.ToString("dd/MM/yyyy");
+    }
+}

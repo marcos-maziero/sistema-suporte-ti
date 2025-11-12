@@ -1,0 +1,578 @@
+<Window x:Class="SuporteWpfCliente.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Suporte TI - Dashboard" 
+        Height="900" Width="1600"
+        MinHeight="700" MinWidth="1200"
+        WindowStartupLocation="CenterScreen"
+        WindowState="Maximized"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent">
+    
+    <Window.Resources>
+        <!-- Converter para visibilidade baseado em perfil -->
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </Window.Resources>
+
+    <Border Background="#F5F7FA" CornerRadius="15">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="30" ShadowDepth="5" Opacity="0.3"/>
+        </Border.Effect>
+        
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="45"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- BARRA DE TÍTULO CUSTOMIZADA -->
+        <Border Grid.Row="0" CornerRadius="15,15,0,0" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#667eea" Offset="0"/>
+                    <GradientStop Color="#764ba2" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            
+            <Grid>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0">
+                    <TextBlock Text="🎫" FontSize="20" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="Sistema de Suporte TI" 
+                              FontSize="14" 
+                              FontWeight="SemiBold" 
+                              Foreground="White" 
+                              VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TxtTitleUser" 
+                              FontSize="12" 
+                              Foreground="#E0E0E0" 
+                              VerticalAlignment="Center"
+                              Margin="15,0,0,0"/>
+                </StackPanel>
+                
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <!-- Botão Minimizar -->
+                    <Button Content="─" 
+                            Width="45" Height="45"
+                            Background="Transparent"
+                            Foreground="White"
+                            BorderThickness="0"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Click="BtnMinimize_Click"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#40FFFFFF"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    
+                    <!-- Botão Maximizar/Restaurar -->
+                    <Button x:Name="BtnMaximize"
+                            Content="☐" 
+                            Width="45" Height="45"
+                            Background="Transparent"
+                            Foreground="White"
+                            BorderThickness="0"
+                            FontSize="16"
+                            FontWeight="Bold"
+                            Click="BtnMaximize_Click"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#40FFFFFF"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    
+                    <!-- Botão Fechar -->
+                    <Button Content="✕" 
+                            Width="45" Height="45"
+                            Background="Transparent"
+                            Foreground="White"
+                            BorderThickness="0"
+                            FontSize="18"
+                            FontWeight="Bold"
+                            Click="BtnClose_Click"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Background" Value="Transparent"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border Background="{TemplateBinding Background}" CornerRadius="0,15,0,0">
+                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#F44336"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- NAVBAR MODERNA -->
+        <Border Grid.Row="1" Background="White">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.1"/>
+            </Border.Effect>
+            
+            <Grid Height="70" Margin="20,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Logo e Título -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🎫" FontSize="32" Margin="0,0,15,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Suporte TI" 
+                                  FontSize="20" 
+                                  FontWeight="Bold" 
+                                  Foreground="#212121"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="TxtPerfilIcone" 
+                                      FontSize="14" 
+                                      Margin="0,2,5,0"/>
+                            <TextBlock x:Name="TxtPerfil" 
+                                      FontSize="14" 
+                                      Foreground="#757575"
+                                      Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Menu de Navegação -->
+                <StackPanel Grid.Column="1" 
+                           Orientation="Horizontal" 
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center">
+                    
+                    <Button x:Name="BtnDashboard"
+                           Content="📊 Dashboard" 
+                           Style="{StaticResource SecondaryButton}"
+                           Margin="5"
+                           Click="BtnDashboard_Click"/>
+                    
+                    <Button x:Name="BtnChamados"
+                           Content="📋 Chamados" 
+                           Style="{StaticResource SecondaryButton}"
+                           Margin="5"
+                           Click="BtnChamados_Click"/>
+                    
+                    <Button x:Name="BtnNovo"
+                           Content="➕ Novo" 
+                           Style="{StaticResource SuccessButton}"
+                           Margin="5"
+                           Click="BtnNovo_Click"/>
+                    
+                    <Button x:Name="BtnRelatorios"
+                           Content="📈 Relatórios" 
+                           Style="{StaticResource SecondaryButton}"
+                           Margin="5"
+                           Visibility="Collapsed"
+                           Click="BtnRelatorios_Click"/>
+                    
+                    <Button x:Name="BtnUsuarios"
+                           Content="👥 Usuários" 
+                           Style="{StaticResource SecondaryButton}"
+                           Margin="5"
+                           Visibility="Collapsed"
+                           Click="BtnUsuarios_Click"/>
+                    
+                    <Button x:Name="BtnChat"
+                           Content="💬 Chat IA" 
+                           Style="{StaticResource SecondaryButton}"
+                           Margin="5"
+                           Click="BtnChat_Click"/>
+                </StackPanel>
+
+                <!-- Ações do Usuário -->
+                <StackPanel Grid.Column="2" 
+                           Orientation="Horizontal" 
+                           VerticalAlignment="Center">
+                    
+                    <!-- Botão de Notificações -->
+                    <Button x:Name="BtnNotificacoes"
+                           Content="🔔" 
+                           Style="{StaticResource SecondaryButton}"
+                           Width="45"
+                           Padding="10"
+                           Margin="5"
+                           ToolTip="Notificações"
+                           Click="BtnNotificacoes_Click">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Grid>
+                                    <Border Background="{TemplateBinding Background}"
+                                           BorderBrush="{TemplateBinding BorderBrush}"
+                                           BorderThickness="{TemplateBinding BorderThickness}"
+                                           CornerRadius="8"
+                                           Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter HorizontalAlignment="Center" 
+                                                        VerticalAlignment="Center"/>
+                                    </Border>
+                                    <!-- Badge de notificações não lidas -->
+                                    <Border x:Name="BadgeNotificacoes"
+                                           Background="#F44336"
+                                           CornerRadius="10"
+                                           Width="20" Height="20"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Top"
+                                           Margin="0,-5,-5,0"
+                                           Visibility="Collapsed">
+                                        <TextBlock x:Name="TxtBadgeNotificacoes"
+                                                  FontSize="11"
+                                                  FontWeight="Bold"
+                                                  Foreground="White"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                                    </Border>
+                                </Grid>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    
+                    <Button x:Name="BtnAtualizar"
+                           Content="🔄" 
+                           Style="{StaticResource SecondaryButton}"
+                           Width="45"
+                           Padding="10"
+                           Margin="5"
+                           ToolTip="Atualizar"
+                           Click="BtnAtualizar_Click"/>
+                    
+                    <Border Background="#E3F2FD"
+                           CornerRadius="8"
+                           Padding="12,8"
+                           Margin="10,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="TxtUsuarioIcone" 
+                                      FontSize="18" 
+                                      Margin="0,0,8,0"/>
+                            <TextBlock x:Name="TxtUsuario" 
+                                      FontSize="14" 
+                                      FontWeight="SemiBold"
+                                      Foreground="#1976D2"
+                                      VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    
+                    <Button x:Name="BtnSair"
+                           Content="🚪" 
+                           Style="{StaticResource DangerButton}"
+                           Width="45"
+                           Padding="10"
+                           Margin="5,0,0,0"
+                           ToolTip="Sair"
+                           Click="BtnSair_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- CONTEÚDO PRINCIPAL -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <Grid x:Name="MainContent" Margin="20">
+                
+                <!-- DASHBOARD VIEW -->
+                <Grid x:Name="DashboardView" Visibility="Visible">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Cabeçalho do Dashboard -->
+                    <StackPanel Grid.Row="0" Margin="0,0,0,25">
+                        <TextBlock x:Name="TxtDashboardTitulo" 
+                                  Style="{StaticResource Title}"
+                                  Margin="0,0,0,5"/>
+                        <TextBlock x:Name="TxtDashboardSubtitulo" 
+                                  Style="{StaticResource Subtitle}"/>
+                    </StackPanel>
+
+                    <!-- Cards de Estatísticas -->
+                    <Grid Grid.Row="1" Margin="0,0,0,25">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Card Total -->
+                        <Border Grid.Column="0" Style="{StaticResource StatCard}">
+                            <StackPanel>
+                                <TextBlock Text="📋" FontSize="40" Margin="0,0,0,10"/>
+                                <TextBlock x:Name="TxtTotalChamados" 
+                                          Style="{StaticResource StatValue}"
+                                          Text="0"/>
+                                <TextBlock Text="Total de Chamados" 
+                                          Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card Abertos -->
+                        <Border Grid.Column="1" Style="{StaticResource StatCard}">
+                            <StackPanel>
+                                <TextBlock Text="🆕" FontSize="40" Margin="0,0,0,10"/>
+                                <TextBlock x:Name="TxtAbertos" 
+                                          Style="{StaticResource StatValue}"
+                                          Foreground="#2196F3"
+                                          Text="0"/>
+                                <TextBlock Text="Chamados Abertos" 
+                                          Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card Em Andamento -->
+                        <Border Grid.Column="2" Style="{StaticResource StatCard}">
+                            <StackPanel>
+                                <TextBlock Text="⚙️" FontSize="40" Margin="0,0,0,10"/>
+                                <TextBlock x:Name="TxtEmAndamento" 
+                                          Style="{StaticResource StatValue}"
+                                          Foreground="#FF9800"
+                                          Text="0"/>
+                                <TextBlock Text="Em Andamento" 
+                                          Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Card Resolvidos -->
+                        <Border Grid.Column="3" Style="{StaticResource StatCard}">
+                            <StackPanel>
+                                <TextBlock Text="✅" FontSize="40" Margin="0,0,0,10"/>
+                                <TextBlock x:Name="TxtResolvidos" 
+                                          Style="{StaticResource StatValue}"
+                                          Foreground="#4CAF50"
+                                          Text="0"/>
+                                <TextBlock Text="Resolvidos" 
+                                          Style="{StaticResource StatLabel}"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Chamados Recentes -->
+                    <Border Grid.Row="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,20">
+                                <TextBlock Text="📌 Chamados Recentes" 
+                                          Style="{StaticResource CardTitle}"/>
+                                <Button Content="Ver Todos →" 
+                                       Style="{StaticResource SecondaryButton}"
+                                       HorizontalAlignment="Right"
+                                       Click="BtnChamados_Click"/>
+                            </Grid>
+                            
+                            <ListBox x:Name="ListChamadosRecentes"
+                                    BorderThickness="0"
+                                    Background="Transparent"
+                                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#F9FAFB"
+                                               BorderBrush="#E0E0E0"
+                                               BorderThickness="1"
+                                               CornerRadius="8"
+                                               Padding="15"
+                                               Margin="0,0,0,10"
+                                               Cursor="Hand"
+                                               MouseLeftButtonDown="ChamadoItem_Click">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" Margin="0,0,15,0">
+                                                    <TextBlock Text="{Binding Id, StringFormat='#{0}'}" 
+                                                              FontSize="18"
+                                                              FontWeight="Bold"
+                                                              Foreground="#2196F3"/>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Titulo}" 
+                                                              FontSize="16"
+                                                              FontWeight="SemiBold"
+                                                              Foreground="#212121"
+                                                              Margin="0,0,0,5"/>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Categoria}" 
+                                                                  FontSize="12"
+                                                                  Foreground="#757575"
+                                                                  Margin="0,0,10,0"/>
+                                                        <TextBlock Text="•" 
+                                                                  FontSize="12"
+                                                                  Foreground="#757575"
+                                                                  Margin="0,0,10,0"/>
+                                                        <TextBlock Text="{Binding EmailSolicitante}" 
+                                                                  FontSize="12"
+                                                                  Foreground="#757575"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                    <Border Background="#E3F2FD"
+                                                           Padding="8,4"
+                                                           CornerRadius="4"
+                                                           Margin="0,0,0,5">
+                                                        <TextBlock Text="{Binding Status}" 
+                                                                  FontSize="12"
+                                                                  FontWeight="SemiBold"
+                                                                  Foreground="#1976D2"/>
+                                                    </Border>
+                                                    <TextBlock Text="{Binding CriadoEm, StringFormat='dd/MM/yyyy HH:mm'}" 
+                                                              FontSize="11"
+                                                              Foreground="#999"
+                                                              HorizontalAlignment="Right"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- CHAMADOS VIEW -->
+                <Border x:Name="ChamadosView" 
+                       Style="{StaticResource Card}"
+                       Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,20">
+                            <TextBlock Text="📋 Lista de Chamados" 
+                                      Style="{StaticResource CardTitle}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBox x:Name="TxtBusca"
+                                        Width="250"
+                                        Height="40"
+                                        Style="{StaticResource ModernTextBox}"
+                                        Text="🔍 Buscar..."
+                                        GotFocus="TxtBusca_GotFocus"
+                                        LostFocus="TxtBusca_LostFocus"
+                                        TextChanged="TxtBusca_TextChanged"
+                                        Margin="0,0,10,0"/>
+                                <Button Content="🔄 Atualizar" 
+                                       Style="{StaticResource SecondaryButton}"
+                                       Click="BtnAtualizar_Click"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <DataGrid x:Name="DgChamados"
+                                 AutoGenerateColumns="False"
+                                 IsReadOnly="True"
+                                 SelectionMode="Single"
+                                 AlternatingRowBackground="#F9FAFB"
+                                 GridLinesVisibility="None"
+                                 HeadersVisibility="Column"
+                                 RowHeight="60"
+                                 FontSize="14"
+                                 BorderThickness="0"
+                                 MouseDoubleClick="DgChamados_MouseDoubleClick">
+                            <DataGrid.ColumnHeaderStyle>
+                                <Style TargetType="DataGridColumnHeader">
+                                    <Setter Property="Background" Value="#F5F5F5"/>
+                                    <Setter Property="Foreground" Value="#212121"/>
+                                    <Setter Property="FontSize" Value="14"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter Property="Height" Value="45"/>
+                                    <Setter Property="Padding" Value="15,10"/>
+                                    <Setter Property="BorderThickness" Value="0,0,0,2"/>
+                                    <Setter Property="BorderBrush" Value="#E0E0E0"/>
+                                </Style>
+                            </DataGrid.ColumnHeaderStyle>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="ID" Binding="{Binding Id, StringFormat='#{0}'}" Width="80"/>
+                                <DataGridTextColumn Header="Título" Binding="{Binding Titulo}" Width="2*"/>
+                                <DataGridTextColumn Header="Categoria" Binding="{Binding Categoria}" Width="130"/>
+                                <DataGridTextColumn Header="Prioridade" Binding="{Binding Prioridade}" Width="120"/>
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="130"/>
+                                <DataGridTextColumn Header="Solicitante" Binding="{Binding EmailSolicitante}" Width="1*"/>
+                                <DataGridTextColumn Header="Criado em" Binding="{Binding CriadoEm, StringFormat='dd/MM/yyyy HH:mm'}" Width="150"/>
+                                
+                                <DataGridTemplateColumn Header="Ações" Width="250">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <Button Content="👁️" 
+                                                       Tag="{Binding Id}"
+                                                       Click="BtnVer_Click"
+                                                       Style="{StaticResource SecondaryButton}"
+                                                       Width="40"
+                                                       Padding="8"
+                                                       Margin="3"
+                                                       ToolTip="Ver detalhes"/>
+                                                <Button Content="✏️" 
+                                                       Tag="{Binding Id}"
+                                                       Click="BtnEditar_Click"
+                                                       Style="{StaticResource WarningButton}"
+                                                       Width="40"
+                                                       Padding="8"
+                                                       Margin="3"
+                                                       ToolTip="Editar"/>
+                                                <Button x:Name="BtnExcluirChamado"
+                                                       Content="🗑️" 
+                                                       Tag="{Binding Id}"
+                                                       Click="BtnExcluir_Click"
+                                                       Style="{StaticResource DangerButton}"
+                                                       Width="40"
+                                                       Padding="8"
+                                                       Margin="3"
+                                                       ToolTip="Excluir"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+    </Border>
+</Window>

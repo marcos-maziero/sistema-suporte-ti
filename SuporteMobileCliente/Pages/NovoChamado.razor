@@ -1,0 +1,170 @@
+@page "/novo-chamado"
+@using SuporteMobileCliente.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+
+<PageTitle>Novo Chamado</PageTitle>
+
+<div class="mobile-header">
+    <div>
+        <h1>➕ Novo Chamado</h1>
+    </div>
+    <button class="logout-btn" @onclick="Voltar">Voltar</button>
+</div>
+
+<div class="mobile-content">
+    @if (!string.IsNullOrEmpty(_mensagemSucesso))
+    {
+        <div style="background: #e8f5e9; color: #2e7d32; padding: 16px; border-radius: 12px; margin-bottom: 16px; text-align: center; font-weight: 600;">
+            ✅ @_mensagemSucesso
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(_mensagemErro))
+    {
+        <div style="background: #ffebee; color: #c62828; padding: 16px; border-radius: 12px; margin-bottom: 16px; text-align: center; font-weight: 600;">
+            ❌ @_mensagemErro
+        </div>
+    }
+
+    <div class="card">
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">📝 Título *</label>
+            <input type="text" 
+                   @bind="_titulo" 
+                   placeholder="Ex: Computador não liga"
+                   maxlength="100" />
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">📄 Descrição *</label>
+            <textarea @bind="_descricao" 
+                      placeholder="Descreva o problema com detalhes..."
+                      rows="6"
+                      style="resize: vertical; min-height: 120px;"></textarea>
+        </div>
+
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">📁 Categoria *</label>
+            <select @bind="_categoria">
+                <option value="Hardware">🖥️ Hardware</option>
+                <option value="Software">💻 Software</option>
+                <option value="Rede">🌐 Rede</option>
+                <option value="Técnico">🔧 Técnico</option>
+                <option value="Acesso">🔐 Acesso</option>
+                <option value="Outro">📦 Outro</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 24px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">⚡ Prioridade *</label>
+            <select @bind="_prioridade">
+                <option value="Baixa">🟢 Baixa</option>
+                <option value="Média" selected>🟡 Média</option>
+                <option value="Alta">🟠 Alta</option>
+                <option value="Urgente">🔴 Urgente</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+            <button class="btn btn-secondary" style="flex: 1;" @onclick="Voltar" disabled="@_carregando">
+                Cancelar
+            </button>
+            <button class="btn btn-success" style="flex: 1;" @onclick="CriarChamado" disabled="@_carregando">
+                @if (_carregando)
+                {
+                    <span>Criando...</span>
+                }
+                else
+                {
+                    <span>✅ Criar</span>
+                }
+            </button>
+        </div>
+    </div>
+
+    <div style="margin-top: 16px; padding: 16px; background: #e3f2fd; border-radius: 12px; font-size: 14px; color: #1976d2;">
+        <strong>💡 Dica:</strong> Seja o mais específico possível na descrição para que o suporte possa resolver mais rapidamente.
+    </div>
+</div>
+
+@code {
+    private string _titulo = "";
+    private string _descricao = "";
+    private string _categoria = "Hardware";
+    private string _prioridade = "Média";
+    private string _mensagemErro = "";
+    private string _mensagemSucesso = "";
+    private bool _carregando = false;
+
+    protected override void OnInitialized()
+    {
+        if (!ApiService.EstaAutenticado)
+        {
+            Navigation.NavigateTo("/");
+        }
+    }
+
+    private async Task CriarChamado()
+    {
+        _mensagemErro = "";
+        _mensagemSucesso = "";
+
+        // Validação
+        if (string.IsNullOrWhiteSpace(_titulo))
+        {
+            _mensagemErro = "Por favor, informe o título do chamado.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_descricao))
+        {
+            _mensagemErro = "Por favor, descreva o problema.";
+            return;
+        }
+
+        _carregando = true;
+        StateHasChanged();
+
+        try
+        {
+            var chamado = new ChamadoDto
+            {
+                Titulo = _titulo.Trim(),
+                Descricao = _descricao.Trim(),
+                Categoria = _categoria,
+                Prioridade = _prioridade,
+                Status = "Aberto",
+                EmailSolicitante = ApiService.UsuarioEmail ?? "",
+                CriadoEm = DateTime.Now
+            };
+
+            var sucesso = await ApiService.CriarChamadoAsync(chamado);
+
+            if (sucesso)
+            {
+                _mensagemSucesso = "Chamado criado com sucesso!";
+                await Task.Delay(1500);
+                Navigation.NavigateTo("/chamados");
+            }
+            else
+            {
+                _mensagemErro = "Erro ao criar chamado. Tente novamente.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _mensagemErro = $"Erro: {ex.Message}";
+        }
+        finally
+        {
+            _carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private void Voltar()
+    {
+        Navigation.NavigateTo("/chamados");
+    }
+}

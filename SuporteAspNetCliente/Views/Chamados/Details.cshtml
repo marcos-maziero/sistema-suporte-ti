@@ -1,0 +1,500 @@
+@model SuporteAspNetCliente.Models.ChamadoViewModel
+@{
+    ViewData["Title"] = "Detalhes do Chamado";
+    var comentarios = ViewBag.Comentarios as List<SuporteAspNetCliente.Models.ComentarioViewModel> ?? new List<SuporteAspNetCliente.Models.ComentarioViewModel>();
+    var userRole = Context.Session.GetString("UserRole");
+}
+
+<style>
+    .details-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        color: white;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+    
+    .chamado-id {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 0.5rem 1rem;
+        border-radius: 10px;
+        font-weight: 800;
+        display: inline-block;
+        margin-bottom: 1rem;
+    }
+    
+    .info-card {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-bottom: 1.5rem;
+    }
+    
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .info-item {
+        padding: 1rem;
+        background: #f8fafc;
+        border-radius: 12px;
+        border-left: 4px solid;
+    }
+    
+    .info-item.status { border-left-color: #3b82f6; }
+    .info-item.categoria { border-left-color: #8b5cf6; }
+    .info-item.prioridade { border-left-color: #f59e0b; }
+    .info-item.solicitante { border-left-color: #10b981; }
+    
+    .info-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #6b7280;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .info-value {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #1f2937;
+    }
+    
+    .description-section {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin: 1.5rem 0;
+    }
+    
+    .description-section h5 {
+        color: #667eea;
+        font-weight: 700;
+        margin-bottom: 1rem;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    
+    .comments-section {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .comments-header {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #f3f4f6;
+    }
+    
+    .comment-item {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid #667eea;
+        transition: all 0.3s ease;
+    }
+    
+    .comment-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .comment-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+    }
+    
+    .comment-author {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .author-avatar {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+    }
+    
+    .author-name {
+        font-weight: 700;
+        color: #1f2937;
+    }
+    
+    .comment-time {
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+    
+    .comment-message {
+        color: #374151;
+        line-height: 1.6;
+        margin: 0;
+    }
+    
+    .comment-form {
+        background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+    }
+    
+    .empty-comments {
+        text-align: center;
+        padding: 3rem;
+        color: #6b7280;
+    }
+    
+    .empty-comments-icon {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+</style>
+
+<div class="details-header">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <div class="chamado-id">📋 Chamado #@Model.Id</div>
+            <h1 class="mb-0" style="font-size: 2rem; font-weight: 800;">@Model.Titulo</h1>
+        </div>
+        <a asp-action="Index" class="btn btn-light">
+            ← Voltar para Lista
+        </a>
+    </div>
+</div>
+
+<div class="info-card">
+    <div class="info-grid">
+        <div class="info-item status">
+            <div class="info-label">Status</div>
+            <div class="info-value">
+                <span class="badge" style="background: linear-gradient(135deg, 
+                    @(Model.Status == "Aberto" ? "#3b82f6, #2563eb" : 
+                      Model.Status == "EmAndamento" ? "#f59e0b, #d97706" : "#10b981, #059669"));">
+                    @(Model.Status == "EmAndamento" ? "Em Andamento" : Model.Status)
+                </span>
+            </div>
+        </div>
+        
+        <div class="info-item categoria">
+            <div class="info-label">Categoria</div>
+            <div class="info-value">
+                <span class="badge" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                    @Model.Categoria
+                </span>
+            </div>
+        </div>
+        
+        <div class="info-item prioridade">
+            <div class="info-label">Prioridade</div>
+            <div class="info-value">
+                @{
+                    var prioIcon = Model.Prioridade switch
+                    {
+                        "Urgente" => "🔴",
+                        "Alta" => "🟠",
+                        "Média" => "🟡",
+                        "Baixa" => "🟢",
+                        _ => "⚪"
+                    };
+                }
+                @prioIcon @Model.Prioridade
+            </div>
+        </div>
+        
+        <div class="info-item solicitante">
+            <div class="info-label">Solicitante</div>
+            <div class="info-value">
+                📧 @Model.EmailSolicitante
+            </div>
+        </div>
+    </div>
+    
+    <div class="info-grid">
+        <div class="info-item">
+            <div class="info-label">🕒 Criado em</div>
+            <div class="info-value">@Model.CriadoEm.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+        
+        @if (Model.FechadoEm.HasValue)
+        {
+            <div class="info-item">
+                <div class="info-label">✅ Fechado em</div>
+                <div class="info-value">@Model.FechadoEm.Value.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+            
+            <div class="info-item">
+                <div class="info-label">⏱️ Tempo de Resolução</div>
+                <div class="info-value">
+                    @{
+                        var tempoResolucao = Model.FechadoEm.Value - Model.CriadoEm;
+                        var dias = tempoResolucao.Days;
+                        var horas = tempoResolucao.Hours;
+                    }
+                    @if(dias > 0) { <span>@dias dias</span> }
+                    @if(horas > 0) { <span>@horas horas</span> }
+                </div>
+            </div>
+        }
+    </div>
+    
+    <div class="description-section">
+        <h5>📝 Descrição do Problema</h5>
+        <p class="mb-0">@Model.Descricao</p>
+    </div>
+    
+    @* Botões de Ação baseados em Permissões *@
+    <div class="action-buttons">
+        @* Técnicos e Gestores podem iniciar chamados abertos *@
+        @if ((userRole == "Gestor" || userRole == "Tecnico") && Model.Status == "Aberto")
+        {
+            <form asp-action="Iniciar" asp-route-id="@Model.Id" method="post" class="d-inline" id="formIniciar">
+                <button type="button" onclick="confirmarIniciar(@Model.Id)" class="btn btn-warning">
+                    ▶️ Iniciar Atendimento
+                </button>
+            </form>
+        }
+        
+        @* Técnicos e Gestores podem resolver chamados em andamento *@
+        @if ((userRole == "Gestor" || userRole == "Tecnico") && (Model.Status == "EmAndamento" || Model.Status == "Em Andamento"))
+        {
+            <form asp-action="Resolver" asp-route-id="@Model.Id" method="post" class="d-inline" id="formResolver">
+                <button type="button" onclick="confirmarResolver(@Model.Id)" class="btn btn-info">
+                    ✅ Marcar como Resolvido
+                </button>
+            </form>
+        }
+        
+        @* Gestores podem fechar chamados resolvidos *@
+        @if (userRole == "Gestor" && Model.Status == "Resolvido")
+        {
+            <form asp-action="Fechar" asp-route-id="@Model.Id" method="post" class="d-inline" id="formFechar">
+                <button type="button" onclick="confirmarFechar(@Model.Id)" class="btn btn-success">
+                    🔒 Fechar Chamado
+                </button>
+            </form>
+        }
+        
+        @* Técnicos e Gestores podem editar chamados *@
+        @if (userRole == "Gestor" || userRole == "Tecnico")
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                ✏️ Editar Chamado
+            </a>
+        }
+        
+        @* Gestores podem excluir chamados *@
+        @if (userRole == "Gestor")
+        {
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-danger">
+                🗑️ Excluir Chamado
+            </a>
+        }
+    </div>
+
+</div>
+
+<!-- Seção de Comentários -->
+<div class="comments-section">
+    <div class="comments-header">
+        <h4 style="font-weight: 800; margin: 0; color: #1f2937;">
+            💬 Comentários
+            <span class="badge" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); margin-left: 0.5rem;">
+                @comentarios.Count
+            </span>
+        </h4>
+    </div>
+    
+    @if (comentarios.Any())
+    {
+        <div class="comments-list">
+            @foreach (var comentario in comentarios.OrderBy(c => c.CriadoEm))
+            {
+                <div class="comment-item">
+                    <div class="comment-header">
+                        <div class="comment-author">
+                            <div class="author-avatar">
+                                @comentario.EmailAutor.Substring(0, 1).ToUpper()
+                            </div>
+                            <div>
+                                <div class="author-name">@comentario.EmailAutor</div>
+                                <div class="comment-time">🕒 @comentario.CriadoEm.ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="comment-message">@comentario.Mensagem</p>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-comments">
+            <div class="empty-comments-icon">💭</div>
+            <p style="font-weight: 600; color: #374151;">Nenhum comentário ainda</p>
+            <p>Seja o primeiro a comentar neste chamado</p>
+        </div>
+    }
+    
+    <!-- Formulário para Adicionar Comentário -->
+    <div class="comment-form">
+        <h5 style="color: #667eea; font-weight: 700; margin-bottom: 1rem;">
+            ✍️ Adicionar Comentário
+        </h5>
+        <form asp-action="AdicionarComentario" method="post">
+            <input type="hidden" name="chamadoId" value="@Model.Id" />
+            <div class="mb-3">
+                <textarea name="mensagem" class="form-control" rows="4" 
+                          placeholder="Digite seu comentário aqui..." 
+                          required
+                          style="border: 2px solid #e5e7eb; border-radius: 12px;"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                💬 Enviar Comentário
+            </button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function confirmarIniciar(id) {
+            Swal.fire({
+                title: '▶️ Iniciar Atendimento',
+                text: 'Deseja iniciar o atendimento deste chamado?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#f59e0b',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sim, iniciar!',
+                cancelButtonText: 'Cancelar',
+                customClass: {
+                    popup: 'swal-rounded'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'Iniciando...',
+                        text: 'Alterando status do chamado',
+                        icon: 'info',
+                        showConfirmButton: false,
+                        timer: 1000,
+                        didOpen: () => {
+                            Swal.showLoading()
+                        }
+                    }).then(() => {
+                        document.getElementById('formIniciar').submit();
+                    });
+                }
+            });
+        }
+
+        function confirmarResolver(id) {
+            Swal.fire({
+                title: '✅ Marcar como Resolvido',
+                text: 'O problema foi resolvido?',
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sim, está resolvido!',
+                cancelButtonText: 'Cancelar',
+                customClass: {
+                    popup: 'swal-rounded'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'Resolvendo...',
+                        text: 'Marcando chamado como resolvido',
+                        icon: 'success',
+                        showConfirmButton: false,
+                        timer: 1000,
+                        didOpen: () => {
+                            Swal.showLoading()
+                        }
+                    }).then(() => {
+                        document.getElementById('formResolver').submit();
+                    });
+                }
+            });
+        }
+
+        function confirmarFechar(id) {
+            Swal.fire({
+                title: '🔒 Fechar Chamado',
+                text: 'Deseja fechar definitivamente este chamado?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#3b82f6',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Sim, fechar!',
+                cancelButtonText: 'Cancelar',
+                customClass: {
+                    popup: 'swal-rounded'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.fire({
+                        title: 'Fechando...',
+                        text: 'Finalizando o chamado',
+                        icon: 'success',
+                        showConfirmButton: false,
+                        timer: 1000,
+                        didOpen: () => {
+                            Swal.showLoading()
+                        }
+                    }).then(() => {
+                        document.getElementById('formFechar').submit();
+                    });
+                }
+            });
+        }
+    </script>
+    <style>
+        .swal-rounded {
+            border-radius: 20px !important;
+        }
+        
+        .swal2-popup {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .swal2-title {
+            font-weight: 800 !important;
+        }
+        
+        .swal2-confirm, .swal2-cancel {
+            font-weight: 700 !important;
+            border-radius: 10px !important;
+            padding: 0.75rem 2rem !important;
+        }
+    </style>
+}
+

@@ -1,0 +1,144 @@
+@model List<SuporteAspNetCliente.Controllers.UsuarioViewModel>
+
+@{
+    ViewData["Title"] = "Gerenciamento de Usuários";
+}
+
+<style>
+    .user-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        border-left: 4px solid #2196F3;
+    }
+
+    .user-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+    }
+
+    .user-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        color: white;
+        font-weight: bold;
+    }
+
+    .badge-role {
+        font-size: 0.85rem;
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+    }
+
+    .badge-admin { background: #9C27B0; }
+    .badge-tecnico { background: #2196F3; }
+    .badge-user { background: #757575; }
+</style>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2>👥 Gerenciamento de Usuários</h2>
+        <p class="text-muted">Gerencie usuários, perfis e permissões do sistema</p>
+    </div>
+    <a asp-action="Create" class="btn btn-success btn-lg">
+        ➕ Novo Usuário
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        ✅ @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        ❌ @TempData["Error"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3">
+    @foreach (var usuario in Model)
+    {
+        <div class="col-md-6 col-lg-4">
+            <div class="user-card">
+                <div class="d-flex gap-3 mb-3">
+                    <div class="user-avatar">
+                        @usuario.Nome.Substring(0, 1).ToUpper()
+                    </div>
+                    <div class="flex-grow-1">
+                        <h5 class="mb-1">@usuario.Nome</h5>
+                        <p class="text-muted mb-1" style="font-size: 0.9rem;">@usuario.Email</p>
+                        <span class="badge badge-role badge-@usuario.Role.ToLower()">
+                            @usuario.Role
+                        </span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                    <div>
+                        @if (usuario.Ativo)
+                        {
+                            <span class="badge bg-success">✓ Ativo</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">✗ Inativo</span>
+                        }
+                        <small class="text-muted ms-2">
+                            Criado: @usuario.CriadoEm.ToString("dd/MM/yyyy")
+                        </small>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <a asp-action="Edit" asp-route-id="@usuario.Id" 
+                       class="btn btn-sm btn-warning flex-fill">
+                        ✏️ Editar
+                    </a>
+                    
+                    <form asp-action="ToggleAtivo" method="post" style="flex: 1;" onsubmit="return confirm('@(usuario.Ativo ? "Desativar" : "Ativar") usuário?');">
+                        <input type="hidden" name="id" value="@usuario.Id" />
+                        <input type="hidden" name="ativo" value="@usuario.Ativo" />
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm @(usuario.Ativo ? "btn-secondary" : "btn-success") w-100">
+                            @(usuario.Ativo ? "🔒 Desativar" : "✅ Ativar")
+                        </button>
+                    </form>
+
+                    <form asp-action="Delete" method="post" onsubmit="return confirm('Deseja realmente excluir este usuário?');">
+                        <input type="hidden" name="id" value="@usuario.Id" />
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-sm btn-danger">
+                            🗑️
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="text-center py-5">
+        <div style="font-size: 4rem;">👤</div>
+        <h4>Nenhum usuário cadastrado</h4>
+        <p class="text-muted">Comece criando o primeiro usuário do sistema</p>
+        <a asp-action="Create" class="btn btn-primary btn-lg mt-3">
+            ➕ Criar Primeiro Usuário
+        </a>
+    </div>
+}

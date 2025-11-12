@@ -1,0 +1,47 @@
+@model SuporteAspNetCliente.Models.ChamadoViewModel
+@{
+    ViewData["Title"] = "Excluir Chamado";
+}
+
+<h1>🗑️ Excluir Chamado</h1>
+
+<div class="alert alert-danger">
+    <h4>Atenção!</h4>
+    <p>Tem certeza que deseja excluir este chamado? Esta ação não pode ser desfeita.</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h4>@Model.Titulo</h4>
+    </div>
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">ID</dt>
+            <dd class="col-sm-9">@Model.Id</dd>
+            
+            <dt class="col-sm-3">Descrição</dt>
+            <dd class="col-sm-9">@Model.Descricao</dd>
+            
+            <dt class="col-sm-3">Categoria</dt>
+            <dd class="col-sm-9">@Model.Categoria</dd>
+            
+            <dt class="col-sm-3">Prioridade</dt>
+            <dd class="col-sm-9">@Model.Prioridade</dd>
+            
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">@Model.Status</dd>
+            
+            <dt class="col-sm-3">Solicitante</dt>
+            <dd class="col-sm-9">@Model.EmailSolicitante</dd>
+            
+            <dt class="col-sm-3">Criado em</dt>
+            <dd class="col-sm-9">@Model.CriadoEm.ToString("dd/MM/yyyy HH:mm")</dd>
+        </dl>
+    </div>
+</div>
+
+<form asp-action="Delete" method="post" class="mt-3">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Sim, Excluir</button>
+    <a asp-action="Index" class="btn btn-secondary">Cancelar</a>
+</form>

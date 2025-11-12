@@ -1,0 +1,141 @@
+@inject NavigationManager Navigation
+
+<div class="card card-chamado" @onclick="AbrirDetalhes" style="cursor: pointer;">
+    <div class="card-chamado-header">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-md">
+                <span class="chamado-numero">#@Chamado.Id</span>
+                <Badge Texto="@Chamado.Status" Tipo="@ObterTipoStatus(Chamado.Status)" />
+                <Badge Texto="@Chamado.Prioridade" Tipo="@ObterTipoPrioridade(Chamado.Prioridade)" Icone="@ObterIconePrioridade(Chamado.Prioridade)" />
+            </div>
+            <span class="chamado-categoria">@ObterIconeCategoria(Chamado.Categoria) @Chamado.Categoria</span>
+        </div>
+    </div>
+    
+    <div class="card-chamado-body">
+        <h3 class="chamado-titulo">@Chamado.Titulo</h3>
+        <p class="chamado-descricao">@TruncarTexto(Chamado.Descricao, 100)</p>
+    </div>
+    
+    <div class="card-chamado-footer">
+        <div class="flex items-center gap-sm text-secondary text-sm">
+            <span>👤 @Chamado.EmailSolicitante</span>
+            <span>•</span>
+            <span>🕐 @FormatarData(Chamado.CriadoEm)</span>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card-chamado {
+        transition: all var(--transition-base);
+        cursor: pointer;
+    }
+
+    .card-chamado:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-xl);
+    }
+
+    .card-chamado-header {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .chamado-numero {
+        font-weight: var(--font-weight-bold);
+        color: var(--primary-color);
+        font-size: var(--font-size-lg);
+    }
+
+    .chamado-categoria {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+    }
+
+    .chamado-titulo {
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .chamado-descricao {
+        color: var(--text-secondary);
+        font-size: var(--font-size-sm);
+        line-height: var(--line-height-relaxed);
+    }
+
+    .card-chamado-footer {
+        margin-top: var(--spacing-md);
+        padding-top: var(--spacing-md);
+        border-top: 1px solid var(--border-color);
+    }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public ChamadoDto Chamado { get; set; } = null!;
+
+    private void AbrirDetalhes()
+    {
+        Navigation.NavigateTo($"/chamado/{Chamado.Id}");
+    }
+
+    private string ObterTipoStatus(string status) => status.ToLower() switch
+    {
+        "aberto" => "primary",
+        "em andamento" => "warning",
+        "resolvido" => "success",
+        "fechado" => "secondary",
+        _ => "secondary"
+    };
+
+    private string ObterTipoPrioridade(string prioridade) => prioridade.ToLower() switch
+    {
+        "baixa" => "success",
+        "média" => "info",
+        "alta" => "warning",
+        "urgente" => "danger",
+        "crítica" => "danger",
+        _ => "secondary"
+    };
+
+    private string ObterIconePrioridade(string prioridade) => prioridade.ToLower() switch
+    {
+        "baixa" => "⬇️",
+        "média" => "➡️",
+        "alta" => "⬆️",
+        "urgente" => "🔥",
+        "crítica" => "🚨",
+        _ => "📌"
+    };
+
+    private string ObterIconeCategoria(string categoria) => categoria.ToLower() switch
+    {
+        "hardware" => "💻",
+        "software" => "📱",
+        "rede" => "🌐",
+        "impressora" => "🖨️",
+        "email" => "📧",
+        "sistema" => "⚙️",
+        "acesso" => "🔑",
+        _ => "📦"
+    };
+
+    private string TruncarTexto(string texto, int maxLength)
+    {
+        if (string.IsNullOrEmpty(texto)) return "";
+        return texto.Length <= maxLength ? texto : texto.Substring(0, maxLength) + "...";
+    }
+
+    private string FormatarData(DateTime data)
+    {
+        var diferenca = DateTime.Now - data;
+        
+        if (diferenca.TotalMinutes < 1) return "agora";
+        if (diferenca.TotalMinutes < 60) return $"{(int)diferenca.TotalMinutes}min atrás";
+        if (diferenca.TotalHours < 24) return $"{(int)diferenca.TotalHours}h atrás";
+        if (diferenca.TotalDays < 7) return $"{(int)diferenca.TotalDays}d atrás";
+        
+        return data.ToString("dd/MM/yyyy");
+    }
+}

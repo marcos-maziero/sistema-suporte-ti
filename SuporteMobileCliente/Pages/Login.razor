@@ -1,0 +1,449 @@
+@page "/"
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+
+<PageTitle>Login - Suporte TI Profissional</PageTitle>
+
+<div class="login-page">
+    <div class="login-container animate-fadeInUp">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-logo">🎫</div>
+                <h1 class="login-title">Suporte TI</h1>
+                <p class="login-subtitle">Sistema Profissional de Chamados</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(_mensagemErro))
+            {
+                <div class="alert alert-danger animate-shake">
+                    <span class="alert-icon">❌</span>
+                    <span>@_mensagemErro</span>
+                </div>
+            }
+
+            <form @onsubmit="Entrar" class="login-form">
+                <div class="form-group">
+                    <label class="form-label">
+                        <span class="label-icon">📧</span>
+                        E-mail
+                    </label>
+                    <input type="email" 
+                           class="form-input @(_emailTocado && string.IsNullOrWhiteSpace(_email) ? "input-error" : "")"
+                           @bind="_email"
+                           @bind:event="oninput"
+                           @onfocus="() => _emailTocado = true"
+                           placeholder="seu@email.com"
+                           disabled="@_carregando"
+                           autocomplete="email" />
+                    @if (_emailTocado && string.IsNullOrWhiteSpace(_email))
+                    {
+                        <div class="form-error">E-mail é obrigatório</div>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">
+                        <span class="label-icon">🔒</span>
+                        Senha
+                    </label>
+                    <div class="input-group">
+                        <input type="@(_mostrarSenha ? "text" : "password")"
+                               class="form-input @(_senhaTocada && string.IsNullOrWhiteSpace(_senha) ? "input-error" : "")"
+                               @bind="_senha"
+                               @bind:event="oninput"
+                               @onfocus="() => _senhaTocada = true"
+                               placeholder="••••••••"
+                               disabled="@_carregando"
+                               autocomplete="current-password" />
+                        <button type="button" 
+                                class="input-addon-btn" 
+                                @onclick="() => _mostrarSenha = !_mostrarSenha"
+                                disabled="@_carregando">
+                            @(_mostrarSenha ? "👁️" : "👁️‍🗨️")
+                        </button>
+                    </div>
+                    @if (_senhaTocada && string.IsNullOrWhiteSpace(_senha))
+                    {
+                        <div class="form-error">Senha é obrigatória</div>
+                    }
+                </div>
+
+                <button type="submit" 
+                        class="btn btn-primary btn-block btn-lg"
+                        disabled="@(_carregando || !FormValido())">
+                    @if (_carregando)
+                    {
+                        <span class="spinner spinner-sm"></span>
+                        <span>Entrando...</span>
+                    }
+                    else
+                    {
+                        <span>🔓</span>
+                        <span>Entrar</span>
+                    }
+                </button>
+            </form>
+
+            <div class="login-divider">
+                <span>Credenciais de Teste</span>
+            </div>
+
+            <div class="test-accounts">
+                <div class="test-account" @onclick='() => PreencherLogin("gestor@pim.local", "Gestor@123")'>
+                    <div class="test-account-icon">👔</div>
+                    <div class="test-account-info">
+                        <div class="test-account-name">Gestor</div>
+                        <div class="test-account-email">gestor@pim.local</div>
+                    </div>
+                </div>
+                
+                <div class="test-account" @onclick='() => PreencherLogin("tecnico@pim.local", "Tecnico@123")'>
+                    <div class="test-account-icon">🔧</div>
+                    <div class="test-account-info">
+                        <div class="test-account-name">Técnico</div>
+                        <div class="test-account-email">tecnico@pim.local</div>
+                    </div>
+                </div>
+                
+                <div class="test-account" @onclick='() => PreencherLogin("usuario@pim.local", "Usuario@123")'>
+                    <div class="test-account-icon">👤</div>
+                    <div class="test-account-info">
+                        <div class="test-account-name">Usuário</div>
+                        <div class="test-account-email">usuario@pim.local</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="login-footer">
+            <p>Sistema Profissional de Gerenciamento de Chamados</p>
+            <p>© 2025 Suporte TI. Todos os direitos reservados.</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .login-page {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: var(--spacing-lg);
+        position: relative;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .login-page::before {
+        content: '';
+        position: absolute;
+        width: 200%;
+        height: 200%;
+        background: repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 10px,
+            rgba(255, 255, 255, 0.03) 10px,
+            rgba(255, 255, 255, 0.03) 20px
+        );
+        animation: slide 20s linear infinite;
+    }
+
+    @@keyframes slide {
+        0% { transform: translate(0, 0); }
+        100% { transform: translate(-50%, -50%); }
+    }
+
+    .login-container {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 450px;
+        margin: var(--spacing-xl) auto;
+    }
+
+    .login-card {
+        background: white;
+        border-radius: var(--border-radius-xl);
+        padding: var(--spacing-2xl);
+        box-shadow: var(--shadow-2xl);
+        max-height: none;
+        overflow: visible;
+    }
+
+    .login-header {
+        text-align: center;
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .login-logo {
+        font-size: 4rem;
+        margin-bottom: var(--spacing-md);
+        animation: bounce 2s ease-in-out infinite;
+    }
+
+    .login-title {
+        font-size: var(--font-size-3xl);
+        font-weight: var(--font-weight-bold);
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .login-subtitle {
+        color: var(--text-secondary);
+        font-size: var(--font-size-base);
+    }
+
+    .alert {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-md);
+        border-radius: var(--border-radius-md);
+        margin-bottom: var(--spacing-lg);
+        font-size: var(--font-size-sm);
+    }
+
+    .alert-danger {
+        background: var(--danger-light);
+        color: var(--danger-dark);
+        border: 1px solid var(--danger-color);
+    }
+
+    .alert-icon {
+        font-size: var(--font-size-lg);
+    }
+
+    .login-form {
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .label-icon {
+        margin-right: var(--spacing-xs);
+    }
+
+    .input-group {
+        position: relative;
+        display: flex;
+    }
+
+    .input-group .form-input {
+        flex: 1;
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .input-addon-btn {
+        background: var(--gray-100);
+        border: 2px solid var(--border-color);
+        border-left: none;
+        border-top-right-radius: var(--border-radius-md);
+        border-bottom-right-radius: var(--border-radius-md);
+        padding: 0 var(--spacing-md);
+        cursor: pointer;
+        font-size: var(--font-size-lg);
+        transition: all var(--transition-fast);
+    }
+
+    .input-addon-btn:hover:not(:disabled) {
+        background: var(--gray-200);
+    }
+
+    .input-error {
+        border-color: var(--danger-color) !important;
+    }
+
+    .login-divider {
+        text-align: center;
+        margin: var(--spacing-xl) 0 var(--spacing-lg);
+        position: relative;
+    }
+
+    .login-divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: var(--border-color);
+    }
+
+    .login-divider span {
+        background: white;
+        padding: 0 var(--spacing-md);
+        color: var(--text-secondary);
+        font-size: var(--font-size-sm);
+        position: relative;
+        z-index: 1;
+    }
+
+    .test-accounts {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+
+    .test-account {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        padding: var(--spacing-md);
+        border-radius: var(--border-radius-md);
+        border: 2px solid var(--border-color);
+        cursor: pointer;
+        transition: all var(--transition-fast);
+    }
+
+    .test-account:hover {
+        border-color: var(--primary-color);
+        background: var(--primary-light);
+        transform: translateX(4px);
+    }
+
+    .test-account-icon {
+        font-size: 2rem;
+        width: 48px;
+        height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gray-100);
+        border-radius: var(--border-radius-md);
+    }
+
+    .test-account-info {
+        flex: 1;
+    }
+
+    .test-account-name {
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-primary);
+        margin-bottom: 2px;
+    }
+
+    .test-account-email {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+    }
+
+    .login-footer {
+        text-align: center;
+        margin-top: var(--spacing-lg);
+        color: white;
+        font-size: var(--font-size-sm);
+    }
+
+    .login-footer p {
+        margin: var(--spacing-xs) 0;
+        opacity: 0.9;
+    }
+
+    @@media (max-width: 768px) {
+        .login-page {
+            padding: var(--spacing-md);
+            align-items: flex-start;
+            padding-top: var(--spacing-lg);
+            padding-bottom: var(--spacing-lg);
+        }
+
+        .login-container {
+            margin: 0 auto;
+        }
+
+        .login-card {
+            padding: var(--spacing-lg);
+        }
+
+        .login-logo {
+            font-size: 3rem;
+        }
+
+        .login-title {
+            font-size: var(--font-size-2xl);
+        }
+
+        .test-accounts {
+            max-height: none;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .login-card {
+            padding: var(--spacing-md);
+        }
+    }
+</style>
+
+@code {
+    private string _email = "";
+    private string _senha = "";
+    private string _mensagemErro = "";
+    private bool _carregando = false;
+    private bool _emailTocado = false;
+    private bool _senhaTocada = false;
+    private bool _mostrarSenha = false;
+
+    protected override void OnInitialized()
+    {
+        if (ApiService.EstaAutenticado)
+        {
+            Navigation.NavigateTo("/dashboard");
+        }
+    }
+
+    private bool FormValido()
+    {
+        return !string.IsNullOrWhiteSpace(_email) && !string.IsNullOrWhiteSpace(_senha);
+    }
+
+    private void PreencherLogin(string email, string senha)
+    {
+        _email = email;
+        _senha = senha;
+        _emailTocado = true;
+        _senhaTocada = true;
+        _mensagemErro = "";
+    }
+
+    private async Task Entrar()
+    {
+        _mensagemErro = "";
+        _emailTocado = true;
+        _senhaTocada = true;
+
+        if (!FormValido())
+        {
+            _mensagemErro = "Por favor, preencha todos os campos.";
+            return;
+        }
+
+        _carregando = true;
+
+        try
+        {
+            var (sucesso, statusCode, mensagem) = await ApiService.LoginAsync(_email, _senha);
+
+            if (sucesso)
+            {
+                Navigation.NavigateTo("/dashboard", true);
+            }
+            else
+            {
+                _mensagemErro = mensagem;
+            }
+        }
+        catch (Exception ex)
+        {
+            _mensagemErro = $"❌ Erro ao conectar com o servidor: {ex.Message}";
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+}

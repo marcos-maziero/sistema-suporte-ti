@@ -1,0 +1,29 @@
+@using SuporteMobileCliente.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        @if (ApiService.EstaAutenticado || routeData.PageType == typeof(Pages.Login))
+        {
+            <RouteView RouteData="@routeData" DefaultLayout="@typeof(Shared.MainLayout)" />
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        }
+        else
+        {
+            <p style="text-align: center; margin-top: 20px;">Redirecionando para login...</p>
+            @code {
+                protected override void OnInitialized()
+                {
+                    Navigation.NavigateTo("/");
+                }
+            }
+        }
+    </Found>
+    <NotFound>
+        <PageTitle>Não encontrado</PageTitle>
+        <LayoutView Layout="@typeof(Shared.MainLayout)">
+            <p role="alert">Desculpe, não há nada nesta página.</p>
+        </LayoutView>
+    </NotFound>
+</Router>

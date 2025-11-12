@@ -1,0 +1,440 @@
+@page "/notificacoes"
+@inject NotificacaoService NotificacaoService
+@inject NavigationManager Navigation
+
+<PageTitle>Notificações - Suporte TI</PageTitle>
+
+<div class="notificacoes-page animate-fadeIn">
+    <div class="page-header">
+        <div>
+            <button class="btn-back" @onclick='() => Navigation.NavigateTo("/dashboard")'>
+                ← Voltar
+            </button>
+            <h1 class="page-title">
+                🔔 Notificações
+                @if (_naoLidas > 0)
+                {
+                    <span class="badge badge-danger">@_naoLidas</span>
+                }
+            </h1>
+            <p class="page-subtitle">Central de notificações e alertas do sistema</p>
+        </div>
+        <div class="page-actions">
+            @if (_naoLidas > 0)
+            {
+                <button class="btn btn-sm btn-outline" @onclick="MarcarTodasLidas">
+                    ✓ Marcar Todas Lidas
+                </button>
+            }
+            @if (_notificacoes.Any())
+            {
+                <button class="btn btn-sm btn-danger" @onclick="LimparTodas">
+                    🗑️ Limpar Todas
+                </button>
+            }
+        </div>
+    </div>
+
+    @if (_carregando)
+    {
+        <div class="loading-container">
+            <div class="spinner spinner-lg"></div>
+            <p>Carregando notificações...</p>
+        </div>
+    }
+    else if (!_notificacoes.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">🔕</div>
+            <div class="empty-state-title">Nenhuma notificação</div>
+            <div class="empty-state-message">
+                Você não tem notificações no momento.<br />
+                As notificações sobre chamados e atividades aparecerão aqui.
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="notificacoes-list">
+            @foreach (var notif in _notificacoes.OrderByDescending(n => n.DataHora))
+            {
+                <div class="notificacao-card @(notif.Lida ? "lida" : "nao-lida") animate-fadeInUp">
+                    <div class="notificacao-icon">
+                        @ObterIcone(notif.Tipo)
+                    </div>
+                    <div class="notificacao-content">
+                        <div class="notificacao-header">
+                            <h3 class="notificacao-titulo">@notif.Titulo</h3>
+                            <span class="notificacao-tempo">@FormatarTempo(notif.DataHora)</span>
+                        </div>
+                        <p class="notificacao-mensagem">@notif.Mensagem</p>
+                        <div class="notificacao-footer">
+                            <Badge Texto="@notif.Tipo" Tipo="@ObterTipoBadge(notif.Tipo)" />
+                            @if (!notif.Lida)
+                            {
+                                <button class="btn-link" @onclick="() => MarcarComoLida(notif.Id)">
+                                    Marcar como lida
+                                </button>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Estatísticas Footer -->
+    @if (_notificacoes.Any())
+    {
+        <div class="stats-footer card">
+            <div class="stat-item">
+                <div class="stat-value">@_notificacoes.Count</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">@_naoLidas</div>
+                <div class="stat-label">Não Lidas</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value">@(_notificacoes.Count - _naoLidas)</div>
+                <div class="stat-label">Lidas</div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .notificacoes-page {
+        animation: fadeIn var(--transition-base);
+    }
+
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: var(--spacing-xl);
+        gap: var(--spacing-md);
+    }
+
+    .page-title {
+        font-size: var(--font-size-2xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-xs);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+
+    .page-subtitle {
+        color: var(--text-secondary);
+        font-size: var(--font-size-base);
+    }
+
+    .page-actions {
+        display: flex;
+        gap: var(--spacing-sm);
+        flex-wrap: wrap;
+    }
+
+    .btn-back {
+        background: transparent;
+        border: none;
+        color: var(--primary-color);
+        font-weight: var(--font-weight-medium);
+        cursor: pointer;
+        padding: var(--spacing-sm) 0;
+        margin-bottom: var(--spacing-sm);
+        transition: all var(--transition-fast);
+    }
+
+    .btn-back:hover {
+        color: var(--primary-dark);
+        transform: translateX(-4px);
+    }
+
+    .notificacoes-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-md);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .notificacao-card {
+        background: white;
+        border-radius: var(--border-radius-lg);
+        padding: var(--spacing-lg);
+        box-shadow: var(--shadow-sm);
+        display: flex;
+        gap: var(--spacing-md);
+        transition: all var(--transition-base);
+        border-left: 4px solid transparent;
+    }
+
+    .notificacao-card.nao-lida {
+        border-left-color: var(--primary-color);
+        background: linear-gradient(to right, #f0f4ff 0%, white 50%);
+    }
+
+    .notificacao-card.lida {
+        border-left-color: var(--gray-300);
+        opacity: 0.7;
+    }
+
+    .notificacao-card:hover {
+        box-shadow: var(--shadow-md);
+        transform: translateX(4px);
+    }
+
+    .notificacao-icon {
+        font-size: 2.5rem;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 60px;
+        height: 60px;
+        background: var(--gray-100);
+        border-radius: var(--border-radius-md);
+    }
+
+    .notificacao-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notificacao-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .notificacao-titulo {
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-semibold);
+        color: var(--text-primary);
+        margin: 0;
+        flex: 1;
+    }
+
+    .notificacao-tempo {
+        font-size: var(--font-size-sm);
+        color: var(--text-tertiary);
+        white-space: nowrap;
+    }
+
+    .notificacao-mensagem {
+        color: var(--text-secondary);
+        font-size: var(--font-size-base);
+        margin-bottom: var(--spacing-sm);
+        line-height: 1.5;
+    }
+
+    .notificacao-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--spacing-sm);
+    }
+
+    .btn-link {
+        background: none;
+        border: none;
+        color: var(--primary-color);
+        cursor: pointer;
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium);
+        padding: 0;
+        text-decoration: underline;
+        transition: color var(--transition-fast);
+    }
+
+    .btn-link:hover {
+        color: var(--primary-dark);
+    }
+
+    .stats-footer {
+        display: flex;
+        justify-content: space-around;
+        padding: var(--spacing-lg);
+        background: white;
+        border-radius: var(--border-radius-lg);
+        box-shadow: var(--shadow-md);
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-value {
+        font-size: var(--font-size-2xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--primary-color);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .stat-label {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-danger {
+        background: var(--danger-color);
+        color: white;
+        padding: 4px 10px;
+        border-radius: var(--border-radius-full);
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-bold);
+    }
+
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--spacing-2xl);
+        gap: var(--spacing-md);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: var(--spacing-2xl);
+    }
+
+    .empty-state-icon {
+        font-size: 5rem;
+        margin-bottom: var(--spacing-md);
+        opacity: 0.5;
+    }
+
+    .empty-state-title {
+        font-size: var(--font-size-xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-sm);
+    }
+
+    .empty-state-message {
+        font-size: var(--font-size-base);
+        color: var(--text-secondary);
+        line-height: 1.6;
+    }
+
+    @@media (max-width: 768px) {
+        .page-header {
+            flex-direction: column;
+        }
+
+        .page-actions {
+            width: 100%;
+            justify-content: stretch;
+        }
+
+        .page-actions button {
+            flex: 1;
+        }
+
+        .notificacao-card {
+            flex-direction: column;
+        }
+
+        .notificacao-icon {
+            width: 100%;
+            height: 80px;
+        }
+
+        .stats-footer {
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+    }
+</style>
+
+@code {
+    private bool _carregando = true;
+    private IReadOnlyList<Notificacao> _notificacoes = new List<Notificacao>();
+    private int _naoLidas = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarNotificacoes();
+    }
+
+    private async Task CarregarNotificacoes()
+    {
+        _carregando = true;
+        await Task.Delay(100); // Simular carregamento
+
+        try
+        {
+            _notificacoes = NotificacaoService.ObterTodas();
+            _naoLidas = NotificacaoService.ContarNaoLidas();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            NotificacaoService.NotificarErro($"Erro ao carregar notificações: {ex.Message}");
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private async Task MarcarComoLida(int id)
+    {
+        NotificacaoService.MarcarComoLida(id);
+        await CarregarNotificacoes();
+    }
+
+    private async Task MarcarTodasLidas()
+    {
+        NotificacaoService.MarcarTodasComoLidas();
+        await CarregarNotificacoes();
+        NotificacaoService.NotificarSucesso("Todas as notificações foram marcadas como lidas!");
+    }
+
+    private async Task LimparTodas()
+    {
+        NotificacaoService.Limpar();
+        await CarregarNotificacoes();
+        NotificacaoService.NotificarSucesso("Todas as notificações foram removidas!");
+    }
+
+    private string ObterIcone(string tipo) => tipo.ToLower() switch
+    {
+        "sucesso" => "✅",
+        "aviso" => "⚠️",
+        "erro" => "❌",
+        "info" => "ℹ️",
+        "chamado" => "🎫",
+        "mensagem" => "💬",
+        "atualização" => "🔄",
+        _ => "🔔"
+    };
+
+    private string ObterTipoBadge(string tipo) => tipo.ToLower() switch
+    {
+        "sucesso" => "success",
+        "aviso" => "warning",
+        "erro" => "danger",
+        "info" => "info",
+        _ => "primary"
+    };
+
+    private string FormatarTempo(DateTime data)
+    {
+        var diferenca = DateTime.Now - data;
+        
+        if (diferenca.TotalMinutes < 1) return "Agora";
+        if (diferenca.TotalMinutes < 60) return $"{(int)diferenca.TotalMinutes}min atrás";
+        if (diferenca.TotalHours < 24) return $"{(int)diferenca.TotalHours}h atrás";
+        if (diferenca.TotalDays < 7) return $"{(int)diferenca.TotalDays}d atrás";
+        
+        return data.ToString("dd/MM/yyyy HH:mm");
+    }
+}

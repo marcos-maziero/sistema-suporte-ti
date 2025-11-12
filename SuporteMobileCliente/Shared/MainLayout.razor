@@ -1,0 +1,382 @@
+@inherits LayoutComponentBase
+@inject ApiService ApiService
+@inject AuthorizationService AuthService
+@inject NotificacaoService NotificacaoService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<div class="app-layout">
+    @if (ApiService.EstaAutenticado)
+    {
+        <nav class="navbar">
+            <div class="navbar-container">
+                <div class="navbar-brand" @onclick='() => Navigation.NavigateTo("/dashboard")'>
+                    <span class="navbar-logo">🎫</span>
+                    <span class="navbar-title">Suporte TI</span>
+                </div>
+
+                <div class="navbar-menu @(_menuAberto ? "active" : "")">
+                    <NavLink href="/dashboard" class="navbar-item" Match="NavLinkMatch.All">
+                        <span class="navbar-item-icon">📊</span>
+                        <span>Dashboard</span>
+                    </NavLink>
+                    
+                    <NavLink href="/chamados" class="navbar-item">
+                        <span class="navbar-item-icon">📋</span>
+                        <span>Chamados</span>
+                    </NavLink>
+                    
+                    <NavLink href="/novo-chamado" class="navbar-item">
+                        <span class="navbar-item-icon">➕</span>
+                        <span>Novo</span>
+                    </NavLink>
+                    
+                    <NavLink href="/notificacoes" class="navbar-item">
+                        <span class="navbar-item-icon">🔔</span>
+                        <span>Notificações</span>
+                        @if (_notificacoesNaoLidas > 0)
+                        {
+                            <span class="notification-badge-inline">@_notificacoesNaoLidas</span>
+                        }
+                    </NavLink>
+                    
+                    <NavLink href="/chat" class="navbar-item">
+                        <span class="navbar-item-icon">💬</span>
+                        <span>Chat IA</span>
+                    </NavLink>
+                    
+                    @if (AuthService.PodeVisualizarRelatorios)
+                    {
+                        <NavLink href="/relatorios" class="navbar-item">
+                            <span class="navbar-item-icon">📊</span>
+                            <span>Relatórios</span>
+                        </NavLink>
+                    }
+                    
+                    @if (AuthService.EhGestor)
+                    {
+                        <NavLink href="/usuarios" class="navbar-item">
+                            <span class="navbar-item-icon">👥</span>
+                            <span>Usuários</span>
+                        </NavLink>
+                    }
+                </div>
+
+                <div class="navbar-actions">
+                    <div class="navbar-user" @onclick="ToggleUserMenu">
+                        <div class="avatar avatar-sm">
+                            @ObterIniciais()
+                        </div>
+                        <span class="navbar-user-name">@ApiService.UsuarioEmail</span>
+                        <span class="navbar-user-icon">▼</span>
+                    </div>
+
+                    <button class="navbar-toggle" @onclick="ToggleMenu">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                </div>
+            </div>
+
+            @if (_userMenuAberto)
+            {
+                <div class="dropdown-menu" style="right: var(--spacing-md); top: 60px;">
+                    <div class="dropdown-item" style="flex-direction: column; align-items: flex-start; cursor: default;">
+                        <strong>@ApiService.UsuarioEmail</strong>
+                        <small style="color: var(--text-secondary);">@AuthService.PerfilAtual.ObterIcone() @AuthService.PerfilAtual.ObterTexto()</small>
+                    </div>
+                    <div class="dropdown-divider"></div>
+                    <button class="dropdown-item" @onclick="Sair">
+                        <span>🚪</span> Sair
+                    </button>
+                </div>
+            }
+        </nav>
+
+        <main class="main-content">
+            <div class="container">
+                @Body
+            </div>
+        </main>
+
+        <ToastContainer />
+    }
+    else
+    {
+        @Body
+    }
+</div>
+
+<style>
+    .app-layout {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* NAVBAR */
+    .navbar {
+        background: white;
+        box-shadow: var(--shadow-md);
+        position: sticky;
+        top: 0;
+        z-index: var(--z-sticky);
+        animation: fadeInDown var(--transition-base);
+    }
+
+    .navbar-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 var(--spacing-md);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 64px;
+    }
+
+    .navbar-brand {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .navbar-logo {
+        font-size: 2rem;
+    }
+
+    .navbar-title {
+        font-size: var(--font-size-xl);
+        font-weight: var(--font-weight-bold);
+        background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .navbar-menu {
+        display: flex;
+        gap: var(--spacing-sm);
+        flex: 1;
+        justify-content: center;
+    }
+
+    .navbar-item {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-xs);
+        padding: var(--spacing-sm) var(--spacing-md);
+        color: var(--text-secondary);
+        text-decoration: none;
+        border-radius: var(--border-radius-md);
+        font-weight: var(--font-weight-medium);
+        transition: all var(--transition-fast);
+        white-space: nowrap;
+    }
+
+    .navbar-item:hover {
+        background: var(--gray-100);
+        color: var(--text-primary);
+    }
+
+    .navbar-item.active {
+        background: var(--primary-light);
+        color: var(--primary-dark);
+    }
+
+    .navbar-item-icon {
+        font-size: 1.25rem;
+    }
+
+    .navbar-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+    }
+
+    .navbar-notification {
+        position: relative;
+        cursor: pointer;
+        padding: var(--spacing-sm);
+        border-radius: var(--border-radius-md);
+        transition: background var(--transition-fast);
+    }
+
+    .navbar-notification:hover {
+        background: var(--gray-100);
+    }
+
+    .notification-badge {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        background: var(--danger-color);
+        color: white;
+        border-radius: var(--border-radius-full);
+        padding: 2px 6px;
+        font-size: 0.7rem;
+        font-weight: var(--font-weight-bold);
+        min-width: 18px;
+        text-align: center;
+    }
+
+    .notification-badge-inline {
+        background: var(--danger-color);
+        color: white;
+        border-radius: var(--border-radius-full);
+        padding: 2px 8px;
+        font-size: 0.7rem;
+        font-weight: var(--font-weight-bold);
+        min-width: 20px;
+        text-align: center;
+        margin-left: auto;
+    }
+
+    .navbar-user {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-xs) var(--spacing-sm);
+        border-radius: var(--border-radius-md);
+        cursor: pointer;
+        transition: background var(--transition-fast);
+    }
+
+    .navbar-user:hover {
+        background: var(--gray-100);
+    }
+
+    .navbar-user-name {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--text-primary);
+    }
+
+    .navbar-user-icon {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+    }
+
+    .navbar-toggle {
+        display: none;
+        flex-direction: column;
+        gap: 4px;
+        background: none;
+        border: none;
+        cursor: pointer;
+        padding: var(--spacing-sm);
+    }
+
+    .navbar-toggle span {
+        width: 24px;
+        height: 3px;
+        background: var(--text-primary);
+        border-radius: 2px;
+        transition: all var(--transition-fast);
+    }
+
+    /* MAIN CONTENT */
+    .main-content {
+        flex: 1;
+        padding: var(--spacing-xl) 0;
+        background: var(--bg-secondary);
+        animation: fadeIn var(--transition-base);
+    }
+
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 var(--spacing-md);
+    }
+
+    /* RESPONSIVE */
+    @@media (max-width: 768px) {
+        .navbar-menu {
+            position: absolute;
+            top: 64px;
+            left: 0;
+            right: 0;
+            background: white;
+            flex-direction: column;
+            padding: var(--spacing-md);
+            box-shadow: var(--shadow-lg);
+            display: none;
+        }
+
+        .navbar-menu.active {
+            display: flex;
+        }
+
+        .navbar-toggle {
+            display: flex;
+        }
+
+        .navbar-user-name {
+            display: none;
+        }
+
+        .navbar-title {
+            font-size: var(--font-size-lg);
+        }
+
+        .container {
+            padding: 0 var(--spacing-sm);
+        }
+
+        .main-content {
+            padding: var(--spacing-md) 0;
+        }
+    }
+</style>
+
+@code {
+    private bool _menuAberto = false;
+    private bool _userMenuAberto = false;
+    private int _notificacoesNaoLidas = 0;
+
+    protected override void OnInitialized()
+    {
+        NotificacaoService.OnNotificacoesAtualizadas += AtualizarNotificacoes;
+        AtualizarNotificacoes();
+    }
+
+    private void AtualizarNotificacoes()
+    {
+        _notificacoesNaoLidas = NotificacaoService.ContarNaoLidas();
+        StateHasChanged();
+    }
+
+    private void ToggleMenu()
+    {
+        _menuAberto = !_menuAberto;
+    }
+
+    private void ToggleUserMenu()
+    {
+        _userMenuAberto = !_userMenuAberto;
+    }
+
+    private void Sair()
+    {
+        ApiService.Logout();
+    }
+
+    private string ObterIniciais()
+    {
+        if (string.IsNullOrEmpty(ApiService.UsuarioEmail))
+            return "?";
+        
+        var partes = ApiService.UsuarioEmail.Split('@')[0].Split('.');
+        if (partes.Length >= 2)
+            return $"{partes[0][0]}{partes[1][0]}".ToUpper();
+        
+        return ApiService.UsuarioEmail.Substring(0, Math.Min(2, ApiService.UsuarioEmail.Length)).ToUpper();
+    }
+
+    public void Dispose()
+    {
+        NotificacaoService.OnNotificacoesAtualizadas -= AtualizarNotificacoes;
+    }
+}

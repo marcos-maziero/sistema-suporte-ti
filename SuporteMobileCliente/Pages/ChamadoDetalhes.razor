@@ -1,0 +1,332 @@
+@page "/chamado/{Id:int}"
+@using SuporteMobileCliente.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+
+<PageTitle>Detalhes do Chamado</PageTitle>
+
+<!-- SweetAlert para confirmação de mudança de status -->
+<SweetAlert @bind-Visivel="_mostrarAlertStatus"
+            Tipo="SweetAlert.TipoAlert.Pergunta"
+            Titulo="Confirmar Mudança de Status"
+            Mensagem="@MensagemConfirmacao"
+            MostrarBotaoCancelar="true"
+            TextoBotaoConfirmar="Sim, Alterar"
+            TextoBotaoCancelar="Cancelar"
+            OnResposta="OnConfirmarMudancaStatus" />
+
+<div class="mobile-header">
+    <div>
+        <h1>📋 Detalhes</h1>
+    </div>
+    <button class="logout-btn" @onclick="Voltar">Voltar</button>
+</div>
+
+<div class="mobile-content" style="padding-bottom: 120px;">
+    @if (_carregando)
+    {
+        <div class="loading">
+            <div class="loading-spinner"></div>
+        </div>
+    }
+    else if (_chamado == null)
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">❌</div>
+            <div class="empty-state-text">Chamado não encontrado</div>
+            <button class="btn btn-primary mt-3" @onclick="Voltar">Voltar</button>
+        </div>
+    }
+    else
+    {
+        <!-- Header do Chamado -->
+        <div class="detalhes-header">
+            <div class="detalhes-title">@_chamado.Titulo</div>
+            <div class="detalhes-info">
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value">@_chamado.Status</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Prioridade</div>
+                    <div class="info-value">@_chamado.Prioridade</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Categoria</div>
+                    <div class="info-value">@_chamado.Categoria</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Criado em</div>
+                    <div class="info-value">@_chamado.CriadoEm.ToString("dd/MM HH:mm")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Descrição -->
+        <div class="card">
+            <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 12px;">📄 Descrição</h3>
+            <p style="color: #333; line-height: 1.6; white-space: pre-wrap;">@_chamado.Descricao</p>
+        </div>
+
+        <!-- Ações Rápidas baseadas em Permissões -->
+        
+        @* Técnicos e Admins podem iniciar chamados abertos *@
+        @if ((ApiService.UsuarioRole?.ToLower() == "admin" || ApiService.UsuarioRole?.ToLower() == "tecnico") && _chamado.Status.ToLower() == "aberto")
+        {
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                <button class="btn btn-primary" style="flex: 1;" @onclick="IniciarAtendimento">
+                    🚀 Iniciar Atendimento
+                </button>
+            </div>
+        }
+        
+        @* Técnicos e Admins podem resolver chamados em andamento *@
+        @if ((ApiService.UsuarioRole?.ToLower() == "admin" || ApiService.UsuarioRole?.ToLower() == "tecnico") && _chamado.Status.ToLower().Contains("andamento"))
+        {
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                <button class="btn btn-success btn-block" @onclick="ResolverChamado">
+                    ✅ Marcar como Resolvido
+                </button>
+            </div>
+        }
+        
+        @* Apenas Admins podem fechar chamados resolvidos *@
+        @if (ApiService.UsuarioRole?.ToLower() == "admin" && _chamado.Status.ToLower() == "resolvido")
+        {
+            <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+                <button class="btn btn-secondary btn-block" @onclick="FecharChamado">
+                    🔒 Fechar Chamado
+                </button>
+            </div>
+        }
+
+        <!-- Comentários -->
+        <div class="comentarios-section">
+            <h3 class="comentarios-title">
+                <span>💬</span>
+                <span>Comentários (@_comentarios.Count)</span>
+            </h3>
+
+            @if (_comentarios.Count == 0)
+            {
+                <div style="text-align: center; padding: 24px; color: #999;">
+                    <p>Ainda não há comentários.</p>
+                    <p style="font-size: 14px;">Seja o primeiro a comentar!</p>
+                </div>
+            }
+            else
+            {
+                @foreach (var comentario in _comentarios.OrderBy(c => c.CriadoEm))
+                {
+                    <div class="comentario-item">
+                        <div class="comentario-header">
+                            <span class="comentario-autor">@comentario.EmailAutor</span>
+                            <span class="comentario-data">@comentario.CriadoEm.ToString("dd/MM HH:mm")</span>
+                        </div>
+                        <div class="comentario-texto">@comentario.Mensagem</div>
+                    </div>
+                }
+            }
+        </div>
+    }
+</div>
+
+<!-- Formulário de Comentário Fixo -->
+@if (_chamado != null)
+{
+    <div class="comentario-form">
+        @if (!string.IsNullOrEmpty(_mensagemErro))
+        {
+            <div style="background: #ffebee; color: #c62828; padding: 8px 12px; border-radius: 8px; margin-bottom: 8px; font-size: 14px;">
+                @_mensagemErro
+            </div>
+        }
+        
+        <div class="comentario-input-group">
+            <textarea class="comentario-input" 
+                      @bind="_novoComentario" 
+                      placeholder="Escrever comentário..."
+                      @onkeypress="HandleKeyPress"></textarea>
+            <button class="comentario-send-btn" @onclick="EnviarComentario" disabled="@_enviandoComentario">
+                @if (_enviandoComentario)
+                {
+                    <span>⏳</span>
+                }
+                else
+                {
+                    <span>📤</span>
+                }
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ChamadoDto? _chamado;
+    private List<ComentarioDto> _comentarios = new();
+    private string _novoComentario = "";
+    private bool _carregando = true;
+    private bool _enviandoComentario = false;
+    private string _mensagemErro = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ApiService.EstaAutenticado)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        await CarregarDados();
+    }
+
+    private async Task CarregarDados()
+    {
+        _carregando = true;
+        StateHasChanged();
+
+        try
+        {
+            _chamado = await ApiService.ObterChamadoPorIdAsync(Id);
+            if (_chamado != null)
+            {
+                _comentarios = await ApiService.ObterComentariosAsync(Id);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao carregar dados: {ex.Message}");
+        }
+        finally
+        {
+            _carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private bool _mostrarAlertStatus = false;
+    private string _proximoStatus = "";
+    private string _acaoStatus = "";
+    private string MensagemConfirmacao => $"Deseja realmente {_acaoStatus}?";
+
+    private void IniciarAtendimento()
+    {
+        _proximoStatus = "iniciar";
+        _acaoStatus = "iniciar o atendimento deste chamado";
+        _mostrarAlertStatus = true;
+    }
+
+    private void ResolverChamado()
+    {
+        _proximoStatus = "resolver";
+        _acaoStatus = "marcar este chamado como resolvido";
+        _mostrarAlertStatus = true;
+    }
+
+    private void FecharChamado()
+    {
+        _proximoStatus = "fechar";
+        _acaoStatus = "fechar definitivamente este chamado";
+        _mostrarAlertStatus = true;
+    }
+
+    private async Task OnConfirmarMudancaStatus(bool confirmar)
+    {
+        if (!confirmar) return;
+
+        try
+        {
+            bool sucesso = false;
+            
+            // Chamar o endpoint correto baseado na ação
+            if (_proximoStatus == "iniciar")
+            {
+                sucesso = await ApiService.IniciarChamadoAsync(Id);
+            }
+            else if (_proximoStatus == "resolver")
+            {
+                sucesso = await ApiService.ResolverChamadoAsync(Id);
+            }
+            else if (_proximoStatus == "fechar")
+            {
+                sucesso = await ApiService.FecharChamadoAsync(Id);
+            }
+            
+            if (sucesso)
+            {
+                await CarregarDados();
+            }
+            else
+            {
+                _mensagemErro = "Erro ao atualizar o status do chamado. Verifique suas permissões.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _mensagemErro = $"Erro: {ex.Message}";
+            Console.WriteLine($"Erro ao atualizar status: {ex.Message}");
+        }
+    }
+
+    private async Task EnviarComentario()
+    {
+        _mensagemErro = "";
+
+        if (string.IsNullOrWhiteSpace(_novoComentario))
+        {
+            _mensagemErro = "Digite um comentário.";
+            return;
+        }
+
+        _enviandoComentario = true;
+        StateHasChanged();
+
+        try
+        {
+            var comentario = new ComentarioDto
+            {
+                ChamadoId = Id,
+                Mensagem = _novoComentario.Trim(),
+                EmailAutor = ApiService.UsuarioEmail ?? "",
+                CriadoEm = DateTime.Now
+            };
+
+            var sucesso = await ApiService.AdicionarComentarioAsync(comentario);
+            
+            if (sucesso)
+            {
+                _novoComentario = "";
+                _comentarios = await ApiService.ObterComentariosAsync(Id);
+            }
+            else
+            {
+                _mensagemErro = "Erro ao enviar comentário.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _mensagemErro = $"Erro: {ex.Message}";
+        }
+        finally
+        {
+            _enviandoComentario = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !e.ShiftKey && !_enviandoComentario)
+        {
+            await EnviarComentario();
+        }
+    }
+
+    private void Voltar()
+    {
+        Navigation.NavigateTo("/chamados");
+    }
+}

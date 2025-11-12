@@ -1,0 +1,632 @@
+@page "/relatorios"
+@inject ApiService ApiService
+@inject AuthorizationService AuthService
+@inject NotificacaoService NotificacaoService
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Relatórios - Suporte TI</PageTitle>
+
+<div class="relatorios-page animate-fadeIn">
+    <div class="page-header">
+        <div>
+            <button class="btn-back" @onclick='() => Navigation.NavigateTo("/dashboard")'>
+                ← Voltar
+            </button>
+            <h1 class="page-title">📊 Relatórios e Análises</h1>
+            <p class="page-subtitle">Visualize estatísticas e métricas do sistema</p>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card filters-card">
+        <div class="filters-grid">
+            <div class="form-group">
+                <label>Data Início</label>
+                <input type="date" class="form-control" @bind="_dataInicio" />
+            </div>
+            <div class="form-group">
+                <label>Data Fim</label>
+                <input type="date" class="form-control" @bind="_dataFim" />
+            </div>
+            <div class="form-group">
+                <label>Tipo de Relatório</label>
+                <select class="form-control" @bind="_tipoRelatorio">
+                    <option value="completo">Completo</option>
+                    <option value="categoria">Por Categoria</option>
+                    <option value="prioridade">Por Prioridade</option>
+                    <option value="tempo">Tempo de Resolução</option>
+                </select>
+            </div>
+            <div class="form-group" style="display: flex; gap: 0.5rem; align-items: flex-end;">
+                <button class="btn btn-primary" @onclick="CarregarRelatorio" style="flex: 1;">
+                    🔍 Filtrar
+                </button>
+                <button class="btn btn-outline" @onclick="LimparFiltros">
+                    🔄
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (_carregando)
+    {
+        <div class="loading-container">
+            <div class="spinner spinner-lg"></div>
+            <p>Gerando relatório...</p>
+        </div>
+    }
+    else
+    {
+        <!-- Estatísticas Principais -->
+        <div class="stats-grid">
+            <div class="stat-card stat-card-primary">
+                <div class="stat-icon">📋</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.TotalChamados</div>
+                    <div class="stat-label">Total de Chamados</div>
+                </div>
+            </div>
+            <div class="stat-card stat-card-success">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.TaxaResolucao.ToString("F1")%</div>
+                    <div class="stat-label">Taxa de Resolução</div>
+                </div>
+            </div>
+            <div class="stat-card stat-card-warning">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.TempoMedio.ToString("F1")h</div>
+                    <div class="stat-label">Tempo Médio</div>
+                </div>
+            </div>
+            <div class="stat-card stat-card-info">
+                <div class="stat-icon">👥</div>
+                <div class="stat-content">
+                    <div class="stat-value">@_stats.TotalUsuarios</div>
+                    <div class="stat-label">Usuários Ativos</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="charts-section">
+            <!-- Por Status -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3>📊 Chamados por Status</h3>
+                </div>
+                <div class="card-body">
+                    @foreach (var item in _dadosStatus)
+                    {
+                        <div class="distribution-item">
+                            <div class="distribution-label">@item.Label</div>
+                            <div class="distribution-bar">
+                                <div class="distribution-fill" 
+                                     style="width: @CalcularPorcentagem(item.Value, _stats.TotalChamados)%; background: @ObterCorStatus(item.Label);"></div>
+                            </div>
+                            <div class="distribution-value">@item.Value (@CalcularPorcentagem(item.Value, _stats.TotalChamados).ToString("F1")%)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Por Categoria -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3>🏷️ Chamados por Categoria</h3>
+                </div>
+                <div class="card-body">
+                    @foreach (var item in _dadosCategoria)
+                    {
+                        <div class="distribution-item">
+                            <div class="distribution-label">@ObterIconeCategoria(item.Label) @item.Label</div>
+                            <div class="distribution-bar">
+                                <div class="distribution-fill" 
+                                     style="width: @CalcularPorcentagem(item.Value, _stats.TotalChamados)%; background: var(--primary-color);"></div>
+                            </div>
+                            <div class="distribution-value">@item.Value (@CalcularPorcentagem(item.Value, _stats.TotalChamados).ToString("F1")%)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Por Prioridade -->
+            <div class="card chart-card">
+                <div class="card-header">
+                    <h3>🚨 Chamados por Prioridade</h3>
+                </div>
+                <div class="card-body">
+                    @foreach (var item in _dadosPrioridade)
+                    {
+                        <div class="distribution-item">
+                            <div class="distribution-label">@ObterIconePrioridade(item.Label) @item.Label</div>
+                            <div class="distribution-bar">
+                                <div class="distribution-fill" 
+                                     style="width: @CalcularPorcentagem(item.Value, _stats.TotalChamados)%; background: @ObterCorPrioridade(item.Label);"></div>
+                            </div>
+                            <div class="distribution-value">@item.Value (@CalcularPorcentagem(item.Value, _stats.TotalChamados).ToString("F1")%)</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Botões de Exportação -->
+        <div class="export-section">
+            <div class="card">
+                <div class="card-header">
+                    <h3>📤 Exportar Relatórios</h3>
+                </div>
+                <div class="card-body">
+                    <div class="export-buttons">
+                        <button class="btn btn-success export-btn" @onclick="ExportarPdf">
+                            <span class="btn-icon">📄</span>
+                            <div>
+                                <div class="btn-title">Exportar PDF</div>
+                                <div class="btn-subtitle">Relatório formatado em PDF</div>
+                            </div>
+                        </button>
+                        <button class="btn btn-primary export-btn" @onclick="ExportarExcel">
+                            <span class="btn-icon">📊</span>
+                            <div>
+                                <div class="btn-title">Exportar Excel</div>
+                                <div class="btn-subtitle">Planilha com dados detalhados</div>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="export-info">
+                        <div class="info-icon">💡</div>
+                        <p>
+                            <strong>Dica:</strong> Os relatórios exportados incluirão todos os dados filtrados
+                            com base nas suas seleções de data e tipo de relatório.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    .relatorios-page {
+        animation: fadeIn var(--transition-base);
+    }
+
+    .page-header {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .page-title {
+        font-size: var(--font-size-2xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .page-subtitle {
+        color: var(--text-secondary);
+        font-size: var(--font-size-base);
+    }
+
+    .btn-back {
+        background: transparent;
+        border: none;
+        color: var(--primary-color);
+        font-weight: var(--font-weight-medium);
+        cursor: pointer;
+        padding: var(--spacing-sm) 0;
+        margin-bottom: var(--spacing-sm);
+        transition: all var(--transition-fast);
+    }
+
+    .btn-back:hover {
+        color: var(--primary-dark);
+        transform: translateX(-4px);
+    }
+
+    .filters-card {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: var(--spacing-md);
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-xs);
+    }
+
+    .form-group label {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--text-secondary);
+    }
+
+    .form-control {
+        padding: var(--spacing-sm) var(--spacing-md);
+        border: 2px solid var(--border-color);
+        border-radius: var(--border-radius-md);
+        font-size: var(--font-size-base);
+        transition: all var(--transition-fast);
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: var(--border-radius-lg);
+        padding: var(--spacing-lg);
+        box-shadow: var(--shadow-md);
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        transition: all var(--transition-base);
+        border-left: 4px solid;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-xl);
+    }
+
+    .stat-card-primary { border-left-color: var(--primary-color); }
+    .stat-card-success { border-left-color: var(--success-color); }
+    .stat-card-warning { border-left-color: var(--warning-color); }
+    .stat-card-info { border-left-color: var(--info-color); }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.8;
+    }
+
+    .stat-value {
+        font-size: var(--font-size-2xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        line-height: 1;
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .stat-label {
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .charts-section {
+        display: grid;
+        gap: var(--spacing-lg);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .chart-card {
+        transition: all var(--transition-base);
+    }
+
+    .chart-card:hover {
+        box-shadow: var(--shadow-xl);
+    }
+
+    .distribution-item {
+        display: grid;
+        grid-template-columns: 120px 1fr auto;
+        gap: var(--spacing-md);
+        align-items: center;
+        margin-bottom: var(--spacing-md);
+        padding: var(--spacing-sm) 0;
+    }
+
+    .distribution-label {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-medium);
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .distribution-bar {
+        height: 12px;
+        background: var(--gray-200);
+        border-radius: var(--border-radius-full);
+        overflow: hidden;
+        position: relative;
+    }
+
+    .distribution-fill {
+        height: 100%;
+        border-radius: var(--border-radius-full);
+        transition: width var(--transition-slow);
+        position: relative;
+    }
+
+    .distribution-value {
+        font-size: var(--font-size-sm);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-secondary);
+        min-width: 100px;
+        text-align: right;
+    }
+
+    .export-section {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .export-buttons {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: var(--spacing-md);
+        margin-bottom: var(--spacing-lg);
+    }
+
+    .export-btn {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-md);
+        padding: var(--spacing-lg);
+        text-align: left;
+        transition: all var(--transition-base);
+    }
+
+    .export-btn:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-xl);
+    }
+
+    .btn-icon {
+        font-size: 2.5rem;
+    }
+
+    .btn-title {
+        font-size: var(--font-size-lg);
+        font-weight: var(--font-weight-bold);
+        margin-bottom: var(--spacing-xs);
+    }
+
+    .btn-subtitle {
+        font-size: var(--font-size-sm);
+        opacity: 0.9;
+    }
+
+    .export-info {
+        display: flex;
+        gap: var(--spacing-md);
+        padding: var(--spacing-md);
+        background: var(--info-light);
+        border-left: 4px solid var(--info-color);
+        border-radius: var(--border-radius-md);
+    }
+
+    .info-icon {
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .export-info p {
+        margin: 0;
+        font-size: var(--font-size-sm);
+        color: var(--text-secondary);
+        line-height: 1.5;
+    }
+
+    .loading-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: var(--spacing-2xl);
+        gap: var(--spacing-md);
+    }
+
+    @@media (max-width: 768px) {
+        .distribution-item {
+            grid-template-columns: 80px 1fr;
+            grid-template-rows: auto auto;
+        }
+
+        .distribution-value {
+            grid-column: 1 / -1;
+            text-align: left;
+            margin-top: var(--spacing-xs);
+        }
+
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .export-buttons {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+@code {
+    private bool _carregando = false;
+    private DateTime? _dataInicio = DateTime.Now.AddMonths(-1);
+    private DateTime? _dataFim = DateTime.Now;
+    private string _tipoRelatorio = "completo";
+
+    private RelatorioStats _stats = new();
+    private List<ChartDataItem> _dadosStatus = new();
+    private List<ChartDataItem> _dadosCategoria = new();
+    private List<ChartDataItem> _dadosPrioridade = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarRelatorio();
+    }
+
+    private async Task CarregarRelatorio()
+    {
+        _carregando = true;
+
+        try
+        {
+            var chamados = await ApiService.ObterChamadosAsync();
+            var lista = chamados.ToList();
+
+            // Aplicar filtros de data
+            if (_dataInicio.HasValue)
+            {
+                lista = lista.Where(c => c.CriadoEm >= _dataInicio.Value).ToList();
+            }
+
+            if (_dataFim.HasValue)
+            {
+                lista = lista.Where(c => c.CriadoEm <= _dataFim.Value.AddDays(1)).ToList();
+            }
+
+            // Calcular estatísticas
+            _stats.TotalChamados = lista.Count;
+            var resolvidos = lista.Count(c => c.Status == "Resolvido" || c.Status == "Fechado");
+            _stats.TaxaResolucao = lista.Count > 0 ? (resolvidos * 100.0 / lista.Count) : 0;
+            _stats.TempoMedio = lista.Any() ? lista.Average(c => (DateTime.Now - c.CriadoEm).TotalHours) : 0;
+            _stats.TotalUsuarios = lista.Select(c => c.EmailSolicitante).Distinct().Count();
+
+            // Dados para gráficos
+            _dadosStatus = lista.GroupBy(c => c.Status ?? "Sem Status")
+                .Select(g => new ChartDataItem { Label = g.Key, Value = g.Count() })
+                .OrderByDescending(x => x.Value)
+                .ToList();
+
+            _dadosCategoria = lista.GroupBy(c => c.Categoria ?? "Sem Categoria")
+                .Select(g => new ChartDataItem { Label = g.Key, Value = g.Count() })
+                .OrderByDescending(x => x.Value)
+                .ToList();
+
+            _dadosPrioridade = lista.GroupBy(c => c.Prioridade ?? "Sem Prioridade")
+                .Select(g => new ChartDataItem { Label = g.Key, Value = g.Count() })
+                .OrderByDescending(x => x.Value)
+                .ToList();
+
+            NotificacaoService.NotificarSucesso("Relatório carregado com sucesso!");
+        }
+        catch (Exception ex)
+        {
+            NotificacaoService.NotificarErro($"Erro ao carregar relatório: {ex.Message}");
+        }
+        finally
+        {
+            _carregando = false;
+        }
+    }
+
+    private void LimparFiltros()
+    {
+        _dataInicio = null;
+        _dataFim = null;
+        _tipoRelatorio = "completo";
+        CarregarRelatorio();
+    }
+
+    private void ExportarPdf()
+    {
+        try
+        {
+            var dataInicio = _dataInicio?.ToString("yyyy-MM-dd") ?? "";
+            var dataFim = _dataFim?.ToString("yyyy-MM-dd") ?? "";
+            
+            var url = $"http://192.168.200.101:5080/api/relatorios/exportar-pdf?dataInicio={dataInicio}&dataFim={dataFim}";
+            
+            // Abre em nova aba para forçar download
+            Navigation.NavigateTo(url, true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao exportar PDF: {ex.Message}");
+        }
+    }
+
+    private void ExportarExcel()
+    {
+        try
+        {
+            var dataInicio = _dataInicio?.ToString("yyyy-MM-dd") ?? "";
+            var dataFim = _dataFim?.ToString("yyyy-MM-dd") ?? "";
+            
+            var url = $"http://192.168.200.101:5080/api/relatorios/exportar-excel?dataInicio={dataInicio}&dataFim={dataFim}";
+            
+            // Abre em nova aba para forçar download
+            Navigation.NavigateTo(url, true);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao exportar Excel: {ex.Message}");
+        }
+    }
+
+    private double CalcularPorcentagem(int valor, int total)
+    {
+        if (total == 0) return 0;
+        return Math.Round((double)valor / total * 100, 1);
+    }
+
+    private string ObterCorStatus(string status) => status.ToLower() switch
+    {
+        "aberto" => "var(--primary-color)",
+        "em andamento" => "var(--warning-color)",
+        "resolvido" => "var(--success-color)",
+        "fechado" => "var(--gray-500)",
+        _ => "var(--gray-400)"
+    };
+
+    private string ObterCorPrioridade(string prioridade) => prioridade.ToLower() switch
+    {
+        "alta" or "crítica" or "urgente" => "var(--danger-color)",
+        "média" or "normal" => "var(--warning-color)",
+        "baixa" => "var(--success-color)",
+        _ => "var(--gray-400)"
+    };
+
+    private string ObterIconeCategoria(string categoria) => categoria.ToLower() switch
+    {
+        "hardware" => "💻",
+        "software" => "📱",
+        "rede" => "🌐",
+        "impressora" => "🖨️",
+        "email" => "📧",
+        "sistema" => "⚙️",
+        "acesso" => "🔑",
+        _ => "📦"
+    };
+
+    private string ObterIconePrioridade(string prioridade) => prioridade.ToLower() switch
+    {
+        "alta" or "crítica" or "urgente" => "🔴",
+        "média" or "normal" => "🟡",
+        "baixa" => "🟢",
+        _ => "⚪"
+    };
+
+    private class RelatorioStats
+    {
+        public int TotalChamados { get; set; }
+        public double TaxaResolucao { get; set; }
+        public double TempoMedio { get; set; }
+        public int TotalUsuarios { get; set; }
+    }
+
+    private class ChartDataItem
+    {
+        public string Label { get; set; } = "";
+        public int Value { get; set; }
+    }
+}

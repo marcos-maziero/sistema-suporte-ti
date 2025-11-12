@@ -1,0 +1,320 @@
+@* Componente SweetAlert Moderno *@
+
+@if (Visivel)
+{
+    <div class="sweetalert-overlay @(Visivel ? "show" : "")" @onclick="OnOverlayClick">
+        <div class="sweetalert @GetClassesTipo() @(Visivel ? "show" : "")" @onclick:stopPropagation="true">
+            <div class="sweetalert-icon">
+                @switch (Tipo)
+                {
+                    case TipoAlert.Sucesso:
+                        <div class="icon-success">✓</div>
+                        break;
+                    case TipoAlert.Erro:
+                        <div class="icon-error">✕</div>
+                        break;
+                    case TipoAlert.Aviso:
+                        <div class="icon-warning">!</div>
+                        break;
+                    case TipoAlert.Info:
+                        <div class="icon-info">i</div>
+                        break;
+                    case TipoAlert.Pergunta:
+                        <div class="icon-question">?</div>
+                        break;
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Titulo))
+            {
+                <h2 class="sweetalert-title">@Titulo</h2>
+            }
+
+            @if (!string.IsNullOrEmpty(Mensagem))
+            {
+                <p class="sweetalert-message">@Mensagem</p>
+            }
+
+            @if (ConteudoCustomizado != null)
+            {
+                <div class="sweetalert-content">
+                    @ConteudoCustomizado
+                </div>
+            }
+
+            <div class="sweetalert-actions">
+                @if (MostrarBotaoCancelar)
+                {
+                    <button class="btn btn-outline" @onclick="OnCancelar">
+                        @TextoBotaoCancelar
+                    </button>
+                }
+                <button class="btn @GetClasseBotao()" @onclick="OnConfirmar">
+                    @TextoBotaoConfirmar
+                </button>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .sweetalert-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        padding: var(--spacing-lg);
+    }
+
+    .sweetalert-overlay.show {
+        opacity: 1;
+    }
+
+    .sweetalert {
+        background: white;
+        border-radius: var(--border-radius-xl);
+        padding: var(--spacing-2xl);
+        max-width: 500px;
+        width: 100%;
+        box-shadow: var(--shadow-2xl);
+        text-align: center;
+        transform: scale(0.7);
+        opacity: 0;
+        transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .sweetalert.show {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    .sweetalert-icon {
+        margin: 0 auto var(--spacing-lg);
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        font-weight: bold;
+        animation: scaleIn 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+
+    .icon-success {
+        color: var(--success-color);
+        border: 4px solid var(--success-color);
+        border-radius: 50%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: successPulse 0.5s ease;
+    }
+
+    .icon-error {
+        color: var(--danger-color);
+        border: 4px solid var(--danger-color);
+        border-radius: 50%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: errorShake 0.5s ease;
+    }
+
+    .icon-warning {
+        color: var(--warning-color);
+        border: 4px solid var(--warning-color);
+        border-radius: 50%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .icon-info {
+        color: var(--info-color);
+        border: 4px solid var(--info-color);
+        border-radius: 50%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .icon-question {
+        color: var(--primary-color);
+        border: 4px solid var(--primary-color);
+        border-radius: 50%;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .sweetalert-title {
+        font-size: var(--font-size-2xl);
+        font-weight: var(--font-weight-bold);
+        color: var(--text-primary);
+        margin-bottom: var(--spacing-md);
+    }
+
+    .sweetalert-message {
+        font-size: var(--font-size-base);
+        color: var(--text-secondary);
+        margin-bottom: var(--spacing-xl);
+        line-height: 1.6;
+    }
+
+    .sweetalert-content {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .sweetalert-actions {
+        display: flex;
+        gap: var(--spacing-md);
+        justify-content: center;
+    }
+
+    @@keyframes scaleIn {
+        0% {
+            transform: scale(0);
+            opacity: 0;
+        }
+        50% {
+            transform: scale(1.1);
+        }
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes successPulse {
+        0%, 100% {
+            transform: scale(1);
+        }
+        50% {
+            transform: scale(1.1);
+        }
+    }
+
+    @@keyframes errorShake {
+        0%, 100% {
+            transform: translateX(0);
+        }
+        25% {
+            transform: translateX(-10px);
+        }
+        75% {
+            transform: translateX(10px);
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .sweetalert {
+            padding: var(--spacing-lg);
+        }
+
+        .sweetalert-icon {
+            width: 60px;
+            height: 60px;
+            font-size: 2rem;
+        }
+
+        .sweetalert-title {
+            font-size: var(--font-size-xl);
+        }
+
+        .sweetalert-actions {
+            flex-direction: column-reverse;
+        }
+
+        .sweetalert-actions .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+@code {
+    [Parameter] public bool Visivel { get; set; }
+    [Parameter] public EventCallback<bool> VisivelChanged { get; set; }
+    [Parameter] public TipoAlert Tipo { get; set; } = TipoAlert.Info;
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public string Mensagem { get; set; } = "";
+    [Parameter] public RenderFragment? ConteudoCustomizado { get; set; }
+    [Parameter] public string TextoBotaoConfirmar { get; set; } = "OK";
+    [Parameter] public string TextoBotaoCancelar { get; set; } = "Cancelar";
+    [Parameter] public bool MostrarBotaoCancelar { get; set; } = false;
+    [Parameter] public EventCallback<bool> OnResposta { get; set; }
+    [Parameter] public bool FecharAoClicarFora { get; set; } = true;
+
+    private async Task OnConfirmar()
+    {
+        await OnResposta.InvokeAsync(true);
+        await Fechar();
+    }
+
+    private async Task OnCancelar()
+    {
+        await OnResposta.InvokeAsync(false);
+        await Fechar();
+    }
+
+    private async Task OnOverlayClick()
+    {
+        if (FecharAoClicarFora)
+        {
+            await Fechar();
+        }
+    }
+
+    private async Task Fechar()
+    {
+        Visivel = false;
+        await VisivelChanged.InvokeAsync(false);
+    }
+
+    private string GetClassesTipo() => Tipo switch
+    {
+        TipoAlert.Sucesso => "sweetalert-success",
+        TipoAlert.Erro => "sweetalert-error",
+        TipoAlert.Aviso => "sweetalert-warning",
+        TipoAlert.Info => "sweetalert-info",
+        TipoAlert.Pergunta => "sweetalert-question",
+        _ => ""
+    };
+
+    private string GetClasseBotao() => Tipo switch
+    {
+        TipoAlert.Sucesso => "btn-success",
+        TipoAlert.Erro => "btn-danger",
+        TipoAlert.Aviso => "btn-warning",
+        TipoAlert.Pergunta => "btn-primary",
+        _ => "btn-primary"
+    };
+
+    public enum TipoAlert
+    {
+        Sucesso,
+        Erro,
+        Aviso,
+        Info,
+        Pergunta
+    }
+}

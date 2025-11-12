@@ -1,0 +1,353 @@
+@{
+    ViewData["Title"] = "Relatórios e Estatísticas";
+    var totalChamados = ViewBag.TotalChamados;
+    var taxaResolucao = ViewBag.TaxaResolucao;
+    var tempoMedio = ViewBag.TempoMedio;
+    var totalUsuarios = ViewBag.TotalUsuarios;
+    var dadosStatus = ViewBag.DadosStatus;
+    var dadosCategoria = ViewBag.DadosCategoria;
+    var dadosPrioridade = ViewBag.DadosPrioridade;
+}
+
+<style>
+    .stats-card {
+        background: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+        text-align: center;
+        border: 2px solid transparent;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .stats-card.blue { border-color: #2196F3; }
+    .stats-card.green { border-color: #4CAF50; }
+    .stats-card.orange { border-color: #FF9800; }
+    .stats-card.purple { border-color: #9C27B0; }
+
+    .stats-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 0.5rem 0;
+    }
+
+    .stats-label {
+        color: #757575;
+        font-size: 0.95rem;
+    }
+
+    .chart-container {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+    }
+
+    .filter-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        color: white;
+    }
+
+    .filter-section .form-control, .filter-section .form-select {
+        border-radius: 8px;
+        border: none;
+        padding: 0.75rem;
+    }
+
+    .btn-export {
+        border-radius: 8px;
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+</style>
+
+<!-- Filtros -->
+<div class="filter-section">
+    <h2 class="mb-4">
+        <span style="font-size: 2rem;">📊</span>
+        Relatórios e Estatísticas
+    </h2>
+    
+    <form method="get" asp-controller="Relatorios" asp-action="Index">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Data Inicial</label>
+                <input type="date" class="form-control" name="dataInicio" value="@ViewBag.DataInicio" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Data Final</label>
+                <input type="date" class="form-control" name="dataFim" value="@ViewBag.DataFim" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Tipo de Relatório</label>
+                <select class="form-select" name="tipo">
+                    <option value="completo" selected>Relatório Completo</option>
+                    <option value="categoria">Por Categoria</option>
+                    <option value="prioridade">Por Prioridade</option>
+                    <option value="tempo">Tempo de Resolução</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-light w-100">
+                    � Gerar Relatório
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Cards de Estatísticas -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stats-card blue">
+            <div style="font-size: 2.5rem;">📋</div>
+            <div class="stats-value text-primary">@totalChamados</div>
+            <div class="stats-label">Total de Chamados</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card green">
+            <div style="font-size: 2.5rem;">✅</div>
+            <div class="stats-value text-success">@taxaResolucao.ToString("F1")%</div>
+            <div class="stats-label">Taxa de Resolução</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card orange">
+            <div style="font-size: 2.5rem;">⏱️</div>
+            <div class="stats-value text-warning">@tempoMedio.ToString("F1")h</div>
+            <div class="stats-label">Tempo Médio</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stats-card purple">
+            <div style="font-size: 2.5rem;">👥</div>
+            <div class="stats-value text-purple">@totalUsuarios</div>
+            <div class="stats-label">Usuários Ativos</div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficos -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h5 class="mb-3">📊 Chamados por Status</h5>
+            <canvas id="chartStatus"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h5 class="mb-3">📁 Chamados por Categoria</h5>
+            <canvas id="chartCategoria"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="chart-container">
+            <h5 class="mb-3">⚡ Chamados por Prioridade</h5>
+            <canvas id="chartPrioridade"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Tabela de Dados -->
+<div class="chart-container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">📄 Detalhes do Relatório</h5>
+        <div>
+            <button class="btn btn-outline-danger btn-export me-2" onclick="exportarPDF()">
+                📥 Exportar PDF
+            </button>
+            <button class="btn btn-outline-success btn-export" onclick="exportarExcel()">
+                📊 Exportar Excel
+            </button>
+        </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead class="table-light">
+                @if (ViewBag.TipoRelatorio == "categoria")
+                {
+                    <tr>
+                        <th>Categoria</th>
+                        <th>Quantidade</th>
+                    </tr>
+                }
+                else if (ViewBag.TipoRelatorio == "prioridade")
+                {
+                    <tr>
+                        <th>Prioridade</th>
+                        <th>Quantidade</th>
+                    </tr>
+                }
+                else if (ViewBag.TipoRelatorio == "tempo")
+                {
+                    <tr>
+                        <th>ID</th>
+                        <th>Título</th>
+                        <th>Tempo de Resolução</th>
+                    </tr>
+                }
+                else
+                {
+                    <tr>
+                        <th>ID</th>
+                        <th>Título</th>
+                        <th>Categoria</th>
+                        <th>Prioridade</th>
+                        <th>Status</th>
+                        <th>Solicitante</th>
+                        <th>Criado Em</th>
+                    </tr>
+                }
+            </thead>
+            <tbody>
+                @foreach (var item in (IEnumerable<dynamic>)ViewBag.DadosTabela)
+                {
+                    <tr>
+                        @if (ViewBag.TipoRelatorio == "categoria")
+                        {
+                            <td>@item.Categoria</td>
+                            <td><span class="badge bg-primary">@item.Quantidade</span></td>
+                        }
+                        else if (ViewBag.TipoRelatorio == "prioridade")
+                        {
+                            <td>@item.Prioridade</td>
+                            <td><span class="badge bg-primary">@item.Quantidade</span></td>
+                        }
+                        else if (ViewBag.TipoRelatorio == "tempo")
+                        {
+                            <td>#@item.Id</td>
+                            <td>@item.Titulo</td>
+                            <td><span class="badge bg-warning text-dark">@item.TempoResolucao</span></td>
+                        }
+                        else
+                        {
+                            <td>#@item.Id</td>
+                            <td>@item.Titulo</td>
+                            <td>@item.Categoria</td>
+                            <td>@item.Prioridade</td>
+                            <td>
+                                <span class="badge bg-info">@item.Status</span>
+                            </td>
+                            <td>@item.EmailSolicitante</td>
+                            <td>@item.CriadoEm</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        // Cores para os gráficos
+        const cores = [
+            '#2196F3', '#4CAF50', '#FF9800', '#F44336', '#9C27B0',
+            '#00BCD4', '#8BC34A', '#FFC107', '#E91E63', '#3F51B5'
+        ];
+
+        // Dados dos gráficos
+        const dadosStatus = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dadosStatus));
+        const dadosCategoria = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dadosCategoria));
+        const dadosPrioridade = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(dadosPrioridade));
+
+        // Gráfico de Status (Doughnut)
+        new Chart(document.getElementById('chartStatus'), {
+            type: 'doughnut',
+            data: {
+                labels: dadosStatus.map(d => d.label),
+                datasets: [{
+                    data: dadosStatus.map(d => d.value),
+                    backgroundColor: cores,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Gráfico de Categoria (Bar)
+        new Chart(document.getElementById('chartCategoria'), {
+            type: 'bar',
+            data: {
+                labels: dadosCategoria.map(d => d.label),
+                datasets: [{
+                    label: 'Quantidade',
+                    data: dadosCategoria.map(d => d.value),
+                    backgroundColor: cores[0],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+        // Gráfico de Prioridade (Pie)
+        new Chart(document.getElementById('chartPrioridade'), {
+            type: 'pie',
+            data: {
+                labels: dadosPrioridade.map(d => d.label),
+                datasets: [{
+                    data: dadosPrioridade.map(d => d.value),
+                    backgroundColor: cores,
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { position: 'bottom' }
+                }
+            }
+        });
+
+        // Funções de exportação
+        function exportarPDF() {
+            const params = new URLSearchParams(window.location.search);
+            const dataInicio = params.get('dataInicio') || '';
+            const dataFim = params.get('dataFim') || '';
+            
+            const url = `http://192.168.200.101:5080/api/relatorios/exportar-pdf?dataInicio=${dataInicio}&dataFim=${dataFim}`;
+            window.open(url, '_blank');
+        }
+
+        function exportarExcel() {
+            const params = new URLSearchParams(window.location.search);
+            const dataInicio = params.get('dataInicio') || '';
+            const dataFim = params.get('dataFim') || '';
+            
+            const url = `http://192.168.200.101:5080/api/relatorios/exportar-excel?dataInicio=${dataInicio}&dataFim=${dataFim}`;
+            window.open(url, '_blank');
+        }
+    </script>
+}

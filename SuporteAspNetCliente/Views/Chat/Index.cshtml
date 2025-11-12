@@ -1,0 +1,375 @@
+@{
+    ViewData["Title"] = "Assistente TI Profissional";
+}
+
+<style>
+    .chat-container {
+        max-height: 600px;
+        overflow-y: auto;
+        background: #f8f9fa;
+        border-radius: 8px;
+        padding: 20px;
+    }
+    .mensagem-user {
+        background: #007bff;
+        color: white;
+        padding: 12px 18px;
+        border-radius: 18px 18px 4px 18px;
+        margin-bottom: 15px;
+        max-width: 80%;
+        margin-left: auto;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .mensagem-bot {
+        background: white;
+        color: #333;
+        padding: 15px 20px;
+        border-radius: 18px 18px 18px 4px;
+        margin-bottom: 15px;
+        max-width: 85%;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        border-left: 4px solid #28a745;
+    }
+    .timestamp {
+        font-size: 11px;
+        opacity: 0.7;
+        margin-top: 5px;
+    }
+    .typing-indicator {
+        display: none;
+        background: white;
+        padding: 15px 20px;
+        border-radius: 18px;
+        max-width: 100px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .typing-indicator.active {
+        display: block;
+    }
+    .typing-indicator span {
+        height: 8px;
+        width: 8px;
+        background: #007bff;
+        border-radius: 50%;
+        display: inline-block;
+        margin: 0 2px;
+        animation: typing 1.4s infinite;
+    }
+    .typing-indicator span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    .typing-indicator span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+    @@keyframes typing {
+        0%, 60%, 100% { transform: translateY(0); }
+        30% { transform: translateY(-10px); }
+    }
+    .suggestion-chip {
+        display: inline-block;
+        background: #e9ecef;
+        padding: 8px 16px;
+        border-radius: 20px;
+        margin: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+    .suggestion-chip:hover {
+        background: #007bff;
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-10 mx-auto">
+            <!-- Header -->
+            <div class="card shadow-lg border-0 mb-4">
+                <div class="card-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h3 class="mb-0"><i class="bi bi-robot"></i> Assistente Técnico de TI</h3>
+                            <small><i class="bi bi-cpu"></i> Powered by GPT-4o-mini | Suporte Profissional 24/7</small>
+                        </div>
+                        <button id="btnLimparHistorico" class="btn btn-light" style="min-width: 140px; font-size: 15px;">
+                            <i class="bi bi-trash"></i> 🗑️ Limpar Chat
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Container -->
+            <div class="chat-container mb-3" id="chatContainer">
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-chat-dots" style="font-size: 48px;"></i>
+                    <p class="mt-3">Olá! Sou seu assistente técnico especializado em TI. Como posso ajudá-lo hoje?</p>
+                </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div class="typing-indicator" id="typingIndicator">
+                <span></span><span></span><span></span>
+            </div>
+
+            <!-- Sugestões Rápidas -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <small class="text-muted"><i class="bi bi-lightbulb"></i> Sugestões Rápidas:</small>
+                    <div class="mt-2" id="suggestions">
+                        <span class="suggestion-chip" data-text="O que é Docker e como usar?">🐳 Docker</span>
+                        <span class="suggestion-chip" data-text="Explique o protocolo HTTPS">🔒 HTTPS</span>
+                        <span class="suggestion-chip" data-text="Como funciona o Git?">📦 Git</span>
+                        <span class="suggestion-chip" data-text="O que é API REST?">🔌 REST API</span>
+                        <span class="suggestion-chip" data-text="Diferença entre TCP e UDP">🌐 TCP vs UDP</span>
+                        <span class="suggestion-chip" data-text="Como funciona DNS?">🗂️ DNS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="card shadow-lg border-0">
+                <div class="card-body">
+                    <div class="input-group">
+                        <textarea id="mensagem" 
+                                  class="form-control" 
+                                  rows="3" 
+                                  placeholder="Digite sua pergunta técnica aqui..."
+                                  style="resize: none; border-radius: 20px 0 0 20px; font-size: 16px;"></textarea>
+                        <button id="btnEnviar" class="btn btn-primary px-5" style="border-radius: 0 20px 20px 0; min-width: 180px; font-size: 16px;">
+                            <span id="btnTexto"><i class="bi bi-send-fill"></i> 📤 Enviar Mensagem</span>
+                            <span id="btnLoading" class="d-none">
+                                <span class="spinner-border spinner-border-sm me-2"></span>
+                                Processando...
+                            </span>
+                        </button>
+                    </div>
+                    <small class="text-muted mt-2 d-block">
+                        <i class="bi bi-info-circle"></i> Pressione <kbd>Enter</kbd> para enviar | <kbd>Shift+Enter</kbd> para nova linha
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const mensagemInput = document.getElementById('mensagem');
+    const btnEnviar = document.getElementById('btnEnviar');
+    const btnLimparHistorico = document.getElementById('btnLimparHistorico');
+    const btnTexto = document.getElementById('btnTexto');
+    const btnLoading = document.getElementById('btnLoading');
+    const chatContainer = document.getElementById('chatContainer');
+    const typingIndicator = document.getElementById('typingIndicator');
+    
+    let historico = [];
+
+    // Adicionar mensagem ao chat
+    function adicionarMensagem(texto, tipo) {
+        // Remover mensagem de boas-vindas
+        if (historico.length === 0) {
+            chatContainer.innerHTML = '';
+        }
+
+        const divMensagem = document.createElement('div');
+        divMensagem.className = tipo === 'user' ? 'mensagem-user' : 'mensagem-bot';
+        
+        const timestamp = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        
+        if (tipo === 'user') {
+            divMensagem.innerHTML = `
+                <div><strong><i class="bi bi-person-fill"></i> Você</strong></div>
+                <div>${texto}</div>
+                <div class="timestamp">${timestamp}</div>
+            `;
+        } else {
+            divMensagem.innerHTML = `
+                <div><strong><i class="bi bi-robot"></i> Assistente TI</strong></div>
+                <div style="line-height: 1.6;">${formatarResposta(texto)}</div>
+                <div class="timestamp">${timestamp}</div>
+            `;
+        }
+        
+        chatContainer.appendChild(divMensagem);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        
+        historico.push({ tipo, texto, timestamp });
+    }
+
+    // Formatar resposta com quebras de linha
+    function formatarResposta(texto) {
+        return texto
+            .replace(/\n/g, '<br>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>');
+    }
+
+    // Enviar mensagem
+    async function enviarMensagem() {
+        const mensagem = mensagemInput.value.trim();
+        if (!mensagem) {
+            alert('Por favor, digite uma pergunta!');
+            return;
+        }
+
+        // Adicionar mensagem do usuário
+        adicionarMensagem(mensagem, 'user');
+        mensagemInput.value = '';
+
+        // Mostrar loading
+        btnEnviar.disabled = true;
+        mensagemInput.disabled = true;
+        btnTexto.classList.add('d-none');
+        btnLoading.classList.remove('d-none');
+        typingIndicator.classList.add('active');
+
+        try {
+            const res = await fetch('/Chat/Perguntar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mensagem })
+            });
+
+            if (!res.ok) {
+                throw new Error('Erro na requisição');
+            }
+
+            const json = await res.json();
+            const resposta = json.resposta || 'Erro ao obter resposta';
+            
+            // Simular delay para melhor UX
+            setTimeout(() => {
+                adicionarMensagem(resposta, 'bot');
+                typingIndicator.classList.remove('active');
+                
+                // 🎫 Se um chamado foi criado, mostrar notificação especial
+                if (json.chamadoCriado && json.chamadoId) {
+                    mostrarNotificacaoChamado(json.chamadoId);
+                }
+            }, 500);
+            
+        } catch (error) {
+            typingIndicator.classList.remove('active');
+            adicionarMensagem('❌ Erro ao conectar com o servidor. Tente novamente.', 'bot');
+        } finally {
+            // Esconder loading
+            btnEnviar.disabled = false;
+            mensagemInput.disabled = false;
+            btnTexto.classList.remove('d-none');
+            btnLoading.classList.add('d-none');
+            mensagemInput.focus();
+        }
+    }
+
+    // Event Listeners
+    btnEnviar.addEventListener('click', enviarMensagem);
+
+    btnLimparHistorico.addEventListener('click', async () => {
+        const result = await Swal.fire({
+            title: '🗑️ Limpar Histórico?',
+            text: 'Deseja realmente limpar todo o histórico de conversas?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: '✅ Sim, Limpar!',
+            cancelButtonText: '❌ Cancelar',
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d'
+        });
+        
+        if (result.isConfirmed) {
+            historico = [];
+            chatContainer.innerHTML = `
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-chat-dots" style="font-size: 48px;"></i>
+                    <p class="mt-3">Histórico limpo! Como posso ajudá-lo?</p>
+                </div>
+            `;
+            
+            Swal.fire({
+                icon: 'success',
+                title: '✅ Histórico Limpo!',
+                text: 'Todas as conversas foram removidas.',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        }
+    });
+
+    // 🎫 Mostrar notificação quando chamado for criado (com SweetAlert2)
+    function mostrarNotificacaoChamado(chamadoId) {
+        Swal.fire({
+            title: '🎫 Chamado Criado!',
+            html: `
+                <div style="text-align: center; padding: 1rem;">
+                    <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
+                    <p style="font-size: 1.1rem; color: #333; margin-bottom: 0.5rem;">
+                        <strong>Número do Chamado: #${chamadoId}</strong>
+                    </p>
+                    <p style="color: #666;">
+                        Seu problema foi registrado com sucesso!<br>
+                        Nossa equipe técnica irá analisá-lo em breve.
+                    </p>
+                </div>
+            `,
+            icon: 'success',
+            confirmButtonText: '📋 Ver Meus Chamados',
+            confirmButtonColor: '#667eea',
+            showCancelButton: true,
+            cancelButtonText: 'Continuar no Chat',
+            cancelButtonColor: '#6b7280',
+            customClass: {
+                popup: 'swal-rounded'
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = '/Chamados';
+            }
+        });
+    }
+
+
+
+    // Sugestões rápidas
+    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            mensagemInput.value = chip.dataset.text;
+            mensagemInput.focus();
+        });
+    });
+
+    // Enter para enviar (Shift+Enter para nova linha)
+    mensagemInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            enviarMensagem();
+        }
+    });
+
+    // Focus inicial
+    mensagemInput.focus();
+</script>
+
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<style>
+    .swal-rounded {
+        border-radius: 20px !important;
+    }
+    
+    .swal2-popup {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    
+    .swal2-title {
+        font-weight: 800 !important;
+    }
+    
+    .swal2-confirm, .swal2-cancel {
+        font-weight: 700 !important;
+        border-radius: 10px !important;
+        padding: 0.75rem 2rem !important;
+    }
+</style>
+

@@ -1,0 +1,405 @@
+@model IEnumerable<SuporteAspNetCliente.Models.ChamadoViewModel>
+@{
+    ViewData["Title"] = "Chamados de TI";
+    var userEmail = Context.Session.GetString("UserEmail");
+    var userRole = Context.Session.GetString("UserRole");
+    
+    var totalChamados = Model.Count();
+    var chamadosAbertos = Model.Count(c => c.Status == "Aberto");
+    var chamadosEmAndamento = Model.Count(c => c.Status == "EmAndamento");
+    var chamadosFechados = Model.Count(c => c.Status == "Fechado");
+    var urgentes = Model.Count(c => c.Prioridade == "Urgente");
+}
+
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 2rem;
+        color: white;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+    
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        background: rgba(255, 255, 255, 0.15);
+        backdrop-filter: blur(10px);
+        padding: 0.75rem 1.5rem;
+        border-radius: 50px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+    }
+    
+    .stat-card.stat-total::before { background: linear-gradient(90deg, #667eea, #764ba2); }
+    .stat-card.stat-open::before { background: linear-gradient(90deg, #3b82f6, #2563eb); }
+    .stat-card.stat-progress::before { background: linear-gradient(90deg, #f59e0b, #d97706); }
+    .stat-card.stat-closed::before { background: linear-gradient(90deg, #10b981, #059669); }
+    .stat-card.stat-urgent::before { background: linear-gradient(90deg, #ef4444, #dc2626); }
+    
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        margin: 0.5rem 0;
+    }
+    
+    .stat-label {
+        color: #6b7280;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .stat-icon {
+        font-size: 2rem;
+        opacity: 0.7;
+    }
+    
+    .filters-section {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .filter-buttons {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    
+    .filter-btn {
+        padding: 0.5rem 1.25rem;
+        border-radius: 50px;
+        border: 2px solid #e5e7eb;
+        background: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .filter-btn:hover, .filter-btn.active {
+        border-color: #667eea;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .chamados-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.5rem;
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+    
+    .chamado-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        border-left: 5px solid;
+        position: relative;
+        max-width: 100%;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+    }
+    
+    .chamado-card.status-aberto { border-left-color: #3b82f6; }
+    .chamado-card.status-andamento { border-left-color: #f59e0b; }
+    .chamado-card.status-fechado { border-left-color: #10b981; }
+    
+    .chamado-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    
+    .chamado-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 1rem;
+    }
+    
+    .chamado-title {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0;
+    }
+    
+    .chamado-description {
+        color: #6b7280;
+        font-size: 0.9rem;
+        margin-bottom: 1rem;
+        line-height: 1.5;
+    }
+    
+    .chamado-badges {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+    
+    .chamado-meta {
+        font-size: 0.85rem;
+        color: #6b7280;
+        margin-bottom: 0.5rem;
+    }
+    
+    .chamado-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #f3f4f6;
+    }
+    
+    .btn-sm {
+        padding: 0.5rem 1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .empty-state-icon {
+        font-size: 5rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .priority-indicator {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        font-size: 1.5rem;
+    }
+</style>
+
+<div class="dashboard-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h1 class="mb-2" style="font-size: 2rem; font-weight: 800;">🎫 Painel de Chamados</h1>
+            <p class="mb-0 opacity-75">Gerencie todos os chamados de suporte técnico</p>
+        </div>
+        <div class="user-info">
+            <div class="user-avatar">
+                @if(userRole == "Gestor") { <span>�</span> }
+                else if(userRole == "Tecnico") { <span>�</span> }
+                else { <span>👤</span> }
+            </div>
+            <div>
+                <div style="font-weight: 600;">@userEmail</div>
+                <div style="font-size: 0.85rem; opacity: 0.8;">@userRole</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card stat-total">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value">@totalChamados</div>
+        <div class="stat-label">Total de Chamados</div>
+    </div>
+    
+    <div class="stat-card stat-open">
+        <div class="stat-icon">🆕</div>
+        <div class="stat-value">@chamadosAbertos</div>
+        <div class="stat-label">Abertos</div>
+    </div>
+    
+    <div class="stat-card stat-progress">
+        <div class="stat-icon">⚙️</div>
+        <div class="stat-value">@chamadosEmAndamento</div>
+        <div class="stat-label">Em Andamento</div>
+    </div>
+    
+    <div class="stat-card stat-closed">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value">@chamadosFechados</div>
+        <div class="stat-label">Concluídos</div>
+    </div>
+    
+    @if(urgentes > 0)
+    {
+        <div class="stat-card stat-urgent">
+            <div class="stat-icon">🚨</div>
+            <div class="stat-value">@urgentes</div>
+            <div class="stat-label">Urgentes</div>
+        </div>
+    }
+</div>
+
+<div class="filters-section">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <h5 class="mb-0" style="font-weight: 700;">🔍 Filtros</h5>
+        <a asp-action="Create" class="btn btn-success">
+            ➕ Novo Chamado
+        </a>
+    </div>
+    
+    <div class="filter-buttons">
+        <button class="filter-btn active" data-filter="all">Todos</button>
+        <button class="filter-btn" data-filter="Aberto">🆕 Abertos</button>
+        <button class="filter-btn" data-filter="EmAndamento">⚙️ Em Andamento</button>
+        <button class="filter-btn" data-filter="Fechado">✅ Concluídos</button>
+        <button class="filter-btn" data-filter="Urgente">🚨 Urgentes</button>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <div class="chamados-grid">
+        @foreach (var item in Model)
+        {
+            var statusClass = item.Status switch
+            {
+                "Aberto" => "status-aberto",
+                "EmAndamento" => "status-andamento",
+                "Fechado" => "status-fechado",
+                _ => ""
+            };
+
+            var prioridadeIcon = item.Prioridade switch
+            {
+                "Urgente" => "🔴",
+                "Alta" => "🟠",
+                "Média" => "🟡",
+                "Baixa" => "🟢",
+                _ => "⚪"
+            };
+
+            <div class="chamado-card @statusClass" data-status="@item.Status" data-prioridade="@item.Prioridade">
+                <div class="priority-indicator">@prioridadeIcon</div>
+                
+                <div class="chamado-header">
+                    <h5 class="chamado-title">@item.Titulo</h5>
+                </div>
+                
+                <p class="chamado-description">@item.Descricao</p>
+                
+                <div class="chamado-badges">
+                    <span class="badge bg-info">@item.Categoria</span>
+                    <span class="badge bg-secondary">@item.Prioridade</span>
+                    <span class="badge bg-@(item.Status == "Aberto" ? "primary" : item.Status == "EmAndamento" ? "warning" : "success")">
+                        @(item.Status == "EmAndamento" ? "Em Andamento" : item.Status)
+                    </span>
+                </div>
+                
+                <div class="chamado-meta">
+                    <div><strong>📧</strong> @item.EmailSolicitante</div>
+                    <div><strong>🕒</strong> @item.CriadoEm.ToString("dd/MM/yyyy HH:mm")</div>
+                </div>
+                
+                <div class="chamado-actions">
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-info text-white" style="flex: 1;">
+                        👁️ Detalhes
+                    </a>
+                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning text-white">
+                        ✏️ Editar
+                    </a>
+                    <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger text-white">
+                        🗑️
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <h3 style="font-weight: 700; color: #374151;">Nenhum chamado encontrado</h3>
+        <p style="color: #6b7280; margin-bottom: 2rem;">Clique no botão abaixo para criar seu primeiro chamado</p>
+        <a asp-action="Create" class="btn btn-success btn-lg">
+            ➕ Criar Novo Chamado
+        </a>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterButtons = document.querySelectorAll('.filter-btn');
+            const chamadoCards = document.querySelectorAll('.chamado-card');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const filter = this.dataset.filter;
+                    
+                    // Update active button
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Filter cards
+                    chamadoCards.forEach(card => {
+                        if (filter === 'all') {
+                            card.style.display = 'block';
+                        } else if (filter === 'Urgente') {
+                            card.style.display = card.dataset.prioridade === 'Urgente' ? 'block' : 'none';
+                        } else {
+                            card.style.display = card.dataset.status === filter ? 'block' : 'none';
+                        }
+                    });
+                });
+            });
+        });
+    </script>
+}
+

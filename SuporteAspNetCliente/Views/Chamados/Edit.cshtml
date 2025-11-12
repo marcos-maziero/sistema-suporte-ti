@@ -1,0 +1,72 @@
+@model SuporteAspNetCliente.Models.ChamadoViewModel
+@{
+    ViewData["Title"] = "Editar Chamado";
+}
+
+<h1>✏️ Editar Chamado #@Model.Id</h1>
+
+<hr />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="Edit" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            
+            <div class="mb-3">
+                <label asp-for="Titulo" class="form-label"></label>
+                <input asp-for="Titulo" class="form-control" required />
+                <span asp-validation-for="Titulo" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="Descricao" class="form-label"></label>
+                <textarea asp-for="Descricao" class="form-control" rows="4" required></textarea>
+                <span asp-validation-for="Descricao" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="Categoria" class="form-label"></label>
+                <select asp-for="Categoria" class="form-select" required>
+                    <option value="Hardware">Hardware</option>
+                    <option value="Software">Software</option>
+                    <option value="Rede">Rede</option>
+                    <option value="Técnico">Técnico</option>
+                    <option value="Acesso">Acesso</option>
+                    <option value="Outro">Outro</option>
+                </select>
+                <span asp-validation-for="Categoria" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="Prioridade" class="form-label"></label>
+                <select asp-for="Prioridade" class="form-select" required>
+                    <option value="Baixa">🟢 Baixa</option>
+                    <option value="Média">🟡 Média</option>
+                    <option value="Alta">🟠 Alta</option>
+                    <option value="Urgente">🔴 Urgente</option>
+                </select>
+                <span asp-validation-for="Prioridade" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <label asp-for="Status" class="form-label"></label>
+                <select asp-for="Status" class="form-select" required>
+                    <option value="Aberto">Aberto</option>
+                    <option value="EmAndamento">Em Andamento</option>
+                    <option value="Fechado">Fechado</option>
+                </select>
+                <span asp-validation-for="Status" class="text-danger"></span>
+            </div>
+            
+            <div class="mb-3">
+                <button type="submit" class="btn btn-success">Salvar Alterações</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

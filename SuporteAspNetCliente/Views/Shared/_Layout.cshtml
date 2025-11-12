@@ -1,0 +1,295 @@
+﻿<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Sistema de Suporte TI</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        .top-navbar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            padding: 0.5rem 0;
+            border: none;
+        }
+        
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.8rem;
+            padding: 0.5rem 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-brand:hover {
+            transform: scale(1.1);
+        }
+        
+        .nav-link {
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem !important;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+        }
+        
+        .user-menu {
+            margin-left: auto;
+        }
+        
+        .user-info {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 0.4rem 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .user-avatar {
+            font-size: 1.5rem;
+            line-height: 1;
+        }
+        
+        .user-details {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+            min-width: 0;
+        }
+        
+        .user-email {
+            font-size: 0.85rem;
+            color: white;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 180px;
+        }
+        
+        .notif-badge {
+            position: relative;
+            font-size: 1.3rem;
+        }
+        
+        .notif-count {
+            position: absolute;
+            top: -5px;
+            right: -8px;
+            background: #F44336;
+            color: white;
+            border-radius: 10px;
+            padding: 2px 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            min-width: 18px;
+            text-align: center;
+        }
+        
+        .main-content {
+            min-height: calc(100vh - 200px);
+            padding: 2rem 0;
+        }
+        
+        .footer {
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+        
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .footer-links {
+            display: flex;
+            gap: 2rem;
+        }
+        
+        .footer-link {
+            color: #6b7280;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+        
+        .footer-link:hover {
+            color: #667eea;
+        }
+        
+        .role-badge {
+            background: rgba(255, 255, 255, 0.25);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark top-navbar">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-controller="Chamados" asp-action="Dashboard" title="Sistema de Suporte TI">
+                    🎫
+                </a>
+                
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" 
+                        aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                
+                <div class="collapse navbar-collapse" id="navbarMain">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link text-white" asp-controller="Chamados" asp-action="Dashboard">
+                                📊 Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-white" asp-controller="Chamados" asp-action="Index">
+                                📋 Chamados
+                            </a>
+                        </li>
+                        
+                        @{ var role = Context.Session.GetString("UserRole") ?? ""; }
+                        
+                        @if (role == "Gestor")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-white" asp-controller="Relatorios" asp-action="Index">
+                                    📊 Relatórios
+                                </a>
+                            </li>
+                        }
+                        
+                        <li class="nav-item">
+                            <a class="nav-link text-white" asp-controller="Chamados" asp-action="Create">
+                                ➕ Novo
+                            </a>
+                        </li>
+                        
+                        @if(role == "Gestor")
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-white" asp-controller="Usuarios" asp-action="Index">
+                                    👥 Usuários
+                                </a>
+                            </li>
+                        }
+                        
+                        <li class="nav-item">
+                            <a class="nav-link text-white" asp-controller="Chat" asp-action="Index">
+                                🤖 IA
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    <div class="user-menu d-flex align-items-center gap-3">
+                        <!-- Notificações -->
+                        <a class="nav-link text-white p-0" asp-controller="Notificacoes" asp-action="Index" title="Notificações">
+                            <span class="notif-badge">
+                                🔔
+                                <span id="badge-notificacoes" class="notif-count" style="display: none;">0</span>
+                            </span>
+                        </a>
+                        
+                        <!-- Informações do Usuário -->
+                        <div class="user-info">
+                            <span class="user-avatar">
+                                @if(role == "Gestor") { <text>👔</text> }
+                                else if(role == "Tecnico") { <text>🔧</text> }
+                                else { <text>👤</text> }
+                            </span>
+                            <div class="user-details">
+                                <span class="user-email" title="@Context.Session.GetString("UserEmail")">
+                                    @Context.Session.GetString("UserEmail")
+                                </span>
+                                <span class="role-badge">@role</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Botão Sair -->
+                        <a class="nav-link text-white p-0" asp-controller="Auth" asp-action="Logout" title="Sair">
+                            🚪
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    
+    <div class="container main-content">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div>
+                    <strong style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+                                   -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                        Sistema de Suporte TI
+                    </strong>
+                    <div style="color: #6b7280; font-size: 0.85rem;">
+                        © 2025 PIM - Todos os direitos reservados
+                    </div>
+                </div>
+                
+                <div class="footer-links">
+                    <a href="#" class="footer-link">📖 Documentação</a>
+                    <a href="#" class="footer-link">❓ Ajuda</a>
+                    <a href="#" class="footer-link">📧 Contato</a>
+                    <a href="#" class="footer-link">🔒 Privacidade</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    
+    <script>
+        // Atualizar badge de notificações
+        function atualizarBadgeNotificacoes() {
+            fetch('/Notificacoes/GetCount')
+                .then(response => response.json())
+                .then(data => {
+                    const badge = document.getElementById('badge-notificacoes');
+                    if (badge && data.count > 0) {
+                        badge.textContent = data.count > 9 ? '9+' : data.count;
+                        badge.style.display = 'inline-block';
+                    } else if (badge) {
+                        badge.style.display = 'none';
+                    }
+                });
+        }
+
+        // Atualizar ao carregar a página e a cada 30 segundos
+        if (document.getElementById('badge-notificacoes')) {
+            atualizarBadgeNotificacoes();
+            setInterval(atualizarBadgeNotificacoes, 30000);
+        }
+    </script>
+    
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

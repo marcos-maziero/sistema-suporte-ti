@@ -1,0 +1,158 @@
+<Window x:Class="SuporteWpfCliente.ChamadoFormWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Chamado" 
+        Height="750" Width="700"
+        MinHeight="650" MinWidth="600"
+        WindowStartupLocation="CenterOwner"
+        Background="#F5F7FA">
+    
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Border Grid.Row="0" Background="White" Padding="30,25">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.1"/>
+            </Border.Effect>
+            
+            <StackPanel>
+                <TextBlock x:Name="TxtTitulo" 
+                          Text="📝 Novo Chamado" 
+                          FontSize="24" 
+                          FontWeight="Bold" 
+                          Foreground="#212121"/>
+                <TextBlock Text="Preencha os dados abaixo para criar um chamado" 
+                          FontSize="14" 
+                          Foreground="#757575"
+                          Margin="0,5,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- FORMULÁRIO -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Border Style="{StaticResource Card}" Margin="30,20,30,20">
+                <StackPanel>
+                    
+                    <!-- Título do Chamado -->
+                    <TextBlock Text="📌 Título *" 
+                              FontSize="14"
+                              FontWeight="SemiBold"
+                              Foreground="#212121"
+                              Margin="0,0,0,8"/>
+                    <TextBox x:Name="TxtTituloChamado" 
+                            Style="{StaticResource ModernTextBox}"
+                            Height="45"
+                            Margin="0,0,0,20"/>
+
+                    <!-- Descrição -->
+                    <TextBlock Text="📄 Descrição Detalhada *" 
+                              FontSize="14"
+                              FontWeight="SemiBold"
+                              Foreground="#212121"
+                              Margin="0,0,0,8"/>
+                    <TextBox x:Name="TxtDescricao" 
+                            Style="{StaticResource ModernTextBox}"
+                            Height="150"
+                            TextWrapping="Wrap"
+                            AcceptsReturn="True"
+                            VerticalScrollBarVisibility="Auto"
+                            Margin="0,0,0,20"/>
+
+                    <!-- Grid com 2 colunas -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="15"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Categoria -->
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="📁 Categoria *" 
+                                      FontSize="14"
+                                      FontWeight="SemiBold"
+                                      Foreground="#212121"
+                                      Margin="0,0,0,8"/>
+                            <ComboBox x:Name="CmbCategoria" 
+                                     Height="45"
+                                     FontSize="14"
+                                     Padding="12,10"
+                                     BorderBrush="#D0D5DD"
+                                     BorderThickness="1"
+                                     Background="White">
+                                <ComboBoxItem Content="🖥️ Hardware" IsSelected="True"/>
+                                <ComboBoxItem Content="💿 Software"/>
+                                <ComboBoxItem Content="🌐 Rede"/>
+                                <ComboBoxItem Content="🔧 Técnico"/>
+                                <ComboBoxItem Content="🔑 Acesso"/>
+                                <ComboBoxItem Content="📋 Outro"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <!-- Prioridade -->
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="⚠️ Prioridade *" 
+                                      FontSize="14"
+                                      FontWeight="SemiBold"
+                                      Foreground="#212121"
+                                      Margin="0,0,0,8"/>
+                            <ComboBox x:Name="CmbPrioridade" 
+                                     Height="45"
+                                     FontSize="14"
+                                     Padding="12,10"
+                                     BorderBrush="#D0D5DD"
+                                     BorderThickness="1"
+                                     Background="White">
+                                <ComboBoxItem Content="🟢 Baixa"/>
+                                <ComboBoxItem Content="🟡 Média" IsSelected="True"/>
+                                <ComboBoxItem Content="🟠 Alta"/>
+                                <ComboBoxItem Content="🔴 Urgente"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Campos obrigatórios -->
+                    <Border Background="#FFF3CD"
+                           BorderBrush="#FFC107"
+                           BorderThickness="1"
+                           CornerRadius="6"
+                           Padding="12"
+                           Margin="0,25,0,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="ℹ️" FontSize="16" Margin="0,0,8,0"/>
+                            <TextBlock Text="Todos os campos marcados com * são obrigatórios" 
+                                      FontSize="13"
+                                      Foreground="#856404"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <!-- RODAPÉ -->
+        <Border Grid.Row="2" Background="White" Padding="30,20">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="10" ShadowDepth="-2" Opacity="0.1"/>
+            </Border.Effect>
+            
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="BtnCancelar"
+                       Content="✕ Cancelar" 
+                       Style="{StaticResource SecondaryButton}"
+                       Width="140"
+                       Margin="0,0,10,0"
+                       Click="BtnCancelar_Click"/>
+                <Button x:Name="BtnSalvar"
+                       Content="💾 Salvar Chamado" 
+                       Style="{StaticResource SuccessButton}"
+                       Width="170"
+                       Click="BtnSalvar_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

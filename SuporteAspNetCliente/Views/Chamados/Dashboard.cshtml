@@ -1,0 +1,694 @@
+@model List<SuporteAspNetCliente.Models.ChamadoViewModel>
+@{
+    ViewData["Title"] = "Dashboard - Sistema de Suporte TI";
+}
+
+<style>
+    .dashboard-container {
+        padding: 2rem 0;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-header {
+        color: white;
+        margin-bottom: 2rem;
+        text-align: center;
+    }
+
+    .dashboard-header h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .dashboard-header p {
+        font-size: 1.1rem;
+        opacity: 0.95;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        transition: all 0.3s ease;
+        border-left: 5px solid;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .stat-card.primary { border-left-color: #2196F3; }
+    .stat-card.success { border-left-color: #4CAF50; }
+    .stat-card.warning { border-left-color: #FF9800; }
+    .stat-card.info { border-left-color: #00BCD4; }
+    .stat-card.danger { border-left-color: #F44336; }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.75rem;
+        display: block;
+    }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: #1a1a1a;
+    }
+
+    .stat-label {
+        font-size: 0.95rem;
+        color: #666;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .charts-section {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        margin-bottom: 2rem;
+    }
+
+    .charts-section h3 {
+        color: #1a1a1a;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .chart-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 2rem;
+    }
+
+    .chart-item {
+        text-align: center;
+    }
+
+    .chart-item h4 {
+        color: #555;
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .progress-bar-container {
+        background: #f0f0f0;
+        border-radius: 8px;
+        overflow: hidden;
+        height: 40px;
+        margin-bottom: 0.75rem;
+        display: flex;
+        align-items: center;
+        padding: 0 1rem;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .progress-bar {
+        height: 24px;
+        border-radius: 6px;
+        transition: width 0.6s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 0.85rem;
+    }
+
+    .progress-bar.primary { background: linear-gradient(90deg, #2196F3, #42A5F5); }
+    .progress-bar.success { background: linear-gradient(90deg, #4CAF50, #66BB6A); }
+    .progress-bar.warning { background: linear-gradient(90deg, #FF9800, #FFA726); }
+    .progress-bar.danger { background: linear-gradient(90deg, #F44336, #EF5350); }
+
+    .category-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1rem;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .legend-color {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+    }
+
+    .chart-card {
+        background: white;
+        border-radius: 16px;
+        padding: 1.5rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        height: 100%;
+    }
+
+    .chart-card h4 {
+        color: #1a1a1a;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+    }
+
+    .chart-card canvas {
+        max-height: 300px;
+    }
+
+    .recent-chamados {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    .recent-chamados h3 {
+        color: #1a1a1a;
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .chamado-item {
+        background: #f8f9fa;
+        border-left: 4px solid #667eea;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .chamado-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .chamado-item h5 {
+        margin-bottom: 0.5rem;
+        color: #1a1a1a;
+        font-size: 1.05rem;
+    }
+
+    .chamado-item p {
+        margin-bottom: 0.5rem;
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    .badge {
+        display: inline-block;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-right: 0.5rem;
+    }
+
+    .badge-aberto { background: #E3F2FD; color: #1976D2; }
+    .badge-andamento { background: #FFF3E0; color: #F57C00; }
+    .badge-resolvido { background: #E8F5E9; color: #388E3C; }
+    .badge-fechado { background: #ECEFF1; color: #546E7A; }
+    
+    .badge-alta { background: #FFEBEE; color: #C62828; }
+    .badge-media { background: #FFF3E0; color: #EF6C00; }
+    .badge-baixa { background: #E8F5E9; color: #2E7D32; }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1.5rem;
+        justify-content: center;
+    }
+
+    .btn-modern {
+        padding: 0.85rem 2rem;
+        border-radius: 10px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: none;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        color: white;
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%);
+        color: white;
+        box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+    }
+
+    .btn-success:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+        color: white;
+    }
+</style>
+
+<div class="dashboard-container">
+    <div class="container">
+        <div class="dashboard-header">
+            <h1>📊 Dashboard de Suporte TI</h1>
+            <p>Visão geral do sistema em tempo real</p>
+        </div>
+
+        <!-- Cards de Estatísticas -->
+        <div class="stats-grid">
+            <div class="stat-card primary">
+                <span class="stat-icon">📋</span>
+                <div class="stat-value">@ViewBag.TotalChamados</div>
+                <div class="stat-label">Total de Chamados</div>
+            </div>
+
+            <div class="stat-card danger">
+                <span class="stat-icon">🔴</span>
+                <div class="stat-value">@ViewBag.ChamadosAbertos</div>
+                <div class="stat-label">Abertos</div>
+            </div>
+
+            <div class="stat-card warning">
+                <span class="stat-icon">⚙️</span>
+                <div class="stat-value">@ViewBag.ChamadosEmAndamento</div>
+                <div class="stat-label">Em Andamento</div>
+            </div>
+
+            <div class="stat-card success">
+                <span class="stat-icon">✅</span>
+                <div class="stat-value">@ViewBag.ChamadosResolvidos</div>
+                <div class="stat-label">Resolvidos</div>
+            </div>
+
+            <div class="stat-card info">
+                <span class="stat-icon">🔒</span>
+                <div class="stat-value">@ViewBag.ChamadosFechados</div>
+                <div class="stat-label">Fechados</div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="charts-section">
+            <h3>📊 Distribuição de Chamados</h3>
+            <div class="row g-4 mb-4">
+                <!-- Gráfico de Status -->
+                <div class="col-md-4">
+                    <div class="chart-card">
+                        <h4>📊 Chamados por Status</h4>
+                        <canvas id="chartStatus"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Gráfico de Categoria -->
+                <div class="col-md-4">
+                    <div class="chart-card">
+                        <h4>📁 Chamados por Categoria</h4>
+                        <canvas id="chartCategoria"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Gráfico de Prioridade -->
+                <div class="col-md-4">
+                    <div class="chart-card">
+                        <h4>⚡ Chamados por Prioridade</h4>
+                        <canvas id="chartPrioridade"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-grid">
+                <!-- Status -->
+                <div class="chart-item">
+                    <h4>Por Status</h4>
+                    @{
+                        var total = ViewBag.TotalChamados > 0 ? ViewBag.TotalChamados : 1;
+                    }
+                    <div class="progress-bar-container">
+                        <div class="progress-bar danger" style="width: @((ViewBag.ChamadosAbertos * 100.0 / total))%">
+                            @ViewBag.ChamadosAbertos
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar warning" style="width: @((ViewBag.ChamadosEmAndamento * 100.0 / total))%">
+                            @ViewBag.ChamadosEmAndamento
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar success" style="width: @((ViewBag.ChamadosResolvidos * 100.0 / total))%">
+                            @ViewBag.ChamadosResolvidos
+                        </div>
+                    </div>
+                    <div class="category-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #F44336;"></div>
+                            <span>Abertos</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #FF9800;"></div>
+                            <span>Em Andamento</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #4CAF50;"></div>
+                            <span>Resolvidos</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Categoria -->
+                <div class="chart-item">
+                    <h4>Por Categoria</h4>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar primary" style="width: @((ViewBag.Hardware * 100.0 / total))%">
+                            @ViewBag.Hardware
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar success" style="width: @((ViewBag.Software * 100.0 / total))%">
+                            @ViewBag.Software
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar warning" style="width: @((ViewBag.Rede * 100.0 / total))%">
+                            @ViewBag.Rede
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar danger" style="width: @((ViewBag.Outro * 100.0 / total))%">
+                            @ViewBag.Outro
+                        </div>
+                    </div>
+                    <div class="category-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #2196F3;"></div>
+                            <span>Hardware</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #4CAF50;"></div>
+                            <span>Software</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #FF9800;"></div>
+                            <span>Rede</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #F44336;"></div>
+                            <span>Outro</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grid: Notificações e Relatórios -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+            
+            <!-- Widget de Notificações -->
+            <div class="recent-chamados">
+                <h3>
+                    🔔 Notificações 
+                    <span id="notif-badge" style="background: #F44336; color: white; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.9rem; margin-left: 0.5rem;">
+                        0
+                    </span>
+                </h3>
+                <div id="notificacoes-container" style="max-height: 300px; overflow-y: auto;">
+                    <p style="text-align: center; color: #999; padding: 2rem;">Carregando notificações...</p>
+                </div>
+                <div style="margin-top: 1rem; text-align: center;">
+                    <a href="@Url.Action("Index", "Notificacoes")" class="btn-modern btn-primary" style="width: 100%; justify-content: center;">
+                        📋 Ver Todas as Notificações
+                    </a>
+                </div>
+            </div>
+
+            <!-- Widget de Relatórios Rápidos -->
+            <div class="recent-chamados">
+                <h3>📊 Relatórios e Exportação</h3>
+                <div style="padding: 1rem 0;">
+                    <div style="display: grid; gap: 1rem;">
+                        <a href="@Url.Action("Index", "Relatorios")" class="btn-modern btn-primary" style="width: 100%; justify-content: center;">
+                            📈 Abrir Relatórios Completos
+                        </a>
+                        <button onclick="exportarPdf()" class="btn-modern btn-success" style="width: 100%; justify-content: center;">
+                            📄 Exportar PDF
+                        </button>
+                        <button onclick="exportarExcel()" class="btn-modern" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #00BCD4 0%, #0097A7 100%); color: white; box-shadow: 0 4px 15px rgba(0, 188, 212, 0.3);">
+                            📊 Exportar Excel
+                        </button>
+                    </div>
+                    <div style="margin-top: 1.5rem; padding: 1rem; background: #f8f9fa; border-radius: 8px;">
+                        <p style="margin: 0; font-size: 0.9rem; color: #666;">
+                            <strong>💡 Dica:</strong> Acesse os relatórios completos para visualizar gráficos detalhados, 
+                            filtrar por período e exportar dados personalizados.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chamados Recentes -->
+        <div class="recent-chamados">
+            <h3>🕒 Chamados Recentes</h3>
+            @if (Model.Any())
+            {
+                foreach (var chamado in Model.Take(5))
+                {
+                    <div class="chamado-item">
+                        <h5>🎫 @chamado.Titulo</h5>
+                        <p>@chamado.Descricao</p>
+                        <div>
+                            <span class="badge badge-@chamado.Status.ToLower().Replace(" ", "")">@chamado.Status</span>
+                            <span class="badge badge-@chamado.Prioridade.ToLower()">@chamado.Prioridade</span>
+                            <span class="badge" style="background: #E3F2FD; color: #1976D2;">📁 @chamado.Categoria</span>
+                            <span style="color: #999; font-size: 0.85rem; margin-left: 0.5rem;">
+                                📅 @chamado.CriadoEm.ToString("dd/MM/yyyy HH:mm")
+                            </span>
+                        </div>
+                        <div style="margin-top: 0.75rem;">
+                            <a href="@Url.Action("Details", new { id = chamado.Id })" class="btn btn-sm btn-primary" style="text-decoration: none; padding: 0.4rem 1rem; border-radius: 6px;">
+                                Ver Detalhes →
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <p style="text-align: center; color: #999; padding: 2rem;">Nenhum chamado encontrado</p>
+            }
+        </div>
+
+        <!-- Botões de Ação -->
+        <div class="action-buttons">
+            <a href="@Url.Action("Create")" class="btn-modern btn-success">
+                ➕ Novo Chamado
+            </a>
+            <a href="@Url.Action("Index")" class="btn-modern btn-primary">
+                📋 Ver Todos os Chamados
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Carregar notificações via AJAX
+    async function carregarNotificacoes() {
+        try {
+            const response = await fetch('@Url.Action("GetCount", "Notificacoes")');
+            const data = await response.json();
+            
+            // Atualizar badge
+            const badge = document.getElementById('notif-badge');
+            badge.textContent = data.count;
+            badge.style.background = data.count > 0 ? '#F44336' : '#4CAF50';
+            
+            // Carregar lista (simulada - podemos expandir futuramente)
+            const container = document.getElementById('notificacoes-container');
+            if (data.count > 0) {
+                container.innerHTML = `
+                    <div style="padding: 1rem; background: #FFF3E0; border-left: 4px solid #FF9800; border-radius: 8px; margin-bottom: 0.75rem;">
+                        <p style="margin: 0; color: #E65100; font-weight: 600;">
+                            🔔 Você tem ${data.count} notificação(ões) não lida(s)
+                        </p>
+                        <p style="margin: 0.5rem 0 0 0; color: #666; font-size: 0.9rem;">
+                            Clique em "Ver Todas as Notificações" para visualizar detalhes.
+                        </p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 2rem; color: #999;">
+                        <div style="font-size: 3rem; margin-bottom: 0.5rem;">✅</div>
+                        <p style="margin: 0;">Nenhuma notificação pendente</p>
+                    </div>
+                `;
+            }
+        } catch (error) {
+            console.error('Erro ao carregar notificações:', error);
+            document.getElementById('notif-badge').textContent = '?';
+            document.getElementById('notificacoes-container').innerHTML = `
+                <p style="text-align: center; color: #F44336; padding: 2rem;">
+                    ❌ Erro ao carregar notificações
+                </p>
+            `;
+        }
+    }
+
+    // Exportar PDF
+    function exportarPdf() {
+        const url = 'http://192.168.200.101:5080/api/relatorios/exportar-pdf?dataInicio=&dataFim=';
+        window.open(url, '_blank');
+    }
+
+    // Exportar Excel
+    function exportarExcel() {
+        const url = 'http://192.168.200.101:5080/api/relatorios/exportar-excel?dataInicio=&dataFim=';
+        window.open(url, '_blank');
+    }
+
+    // Auto-refresh de notificações a cada 30 segundos
+    carregarNotificacoes();
+    setInterval(carregarNotificacoes, 30000);
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    // Cores para os gráficos
+    const cores = [
+        '#F44336', '#FF9800', '#4CAF50', '#2196F3', '#9C27B0',
+        '#00BCD4', '#8BC34A', '#FFC107', '#E91E63', '#3F51B5'
+    ];
+
+    // Dados dos gráficos
+    const dadosStatus = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.DadosStatus));
+    const dadosCategoria = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.DadosCategoria));
+    const dadosPrioridade = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.DadosPrioridade));
+
+    // Gráfico de Status (Doughnut)
+    new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+            labels: dadosStatus.map(d => d.label),
+            datasets: [{
+                data: dadosStatus.map(d => d.value),
+                backgroundColor: ['#F44336', '#FF9800', '#4CAF50', '#2196F3'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { 
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: { size: 12 }
+                    }
+                }
+            }
+        }
+    });
+
+    // Gráfico de Categoria (Bar)
+    new Chart(document.getElementById('chartCategoria'), {
+        type: 'bar',
+        data: {
+            labels: dadosCategoria.map(d => d.label),
+            datasets: [{
+                label: 'Quantidade',
+                data: dadosCategoria.map(d => d.value),
+                backgroundColor: ['#2196F3', '#4CAF50', '#FF9800', '#F44336'],
+                borderRadius: 8,
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { 
+                        stepSize: 1,
+                        font: { size: 11 }
+                    }
+                },
+                x: {
+                    ticks: { 
+                        font: { size: 11 }
+                    }
+                }
+            }
+        }
+    });
+
+    // Gráfico de Prioridade (Pie)
+    new Chart(document.getElementById('chartPrioridade'), {
+        type: 'pie',
+        data: {
+            labels: dadosPrioridade.map(d => d.label),
+            datasets: [{
+                data: dadosPrioridade.map(d => d.value),
+                backgroundColor: ['#F44336', '#FF9800', '#4CAF50'],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: { 
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        font: { size: 12 }
+                    }
+                }
+            }
+        }
+    });
+</script>

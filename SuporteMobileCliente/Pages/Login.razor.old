@@ -1,0 +1,119 @@
+@page "/"
+@using SuporteMobileCliente.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+
+<PageTitle>Login - Suporte Mobile</PageTitle>
+
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-logo">
+            <h1>🎫 Suporte</h1>
+            <p>Sistema de Chamados Mobile</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(_mensagemErro))
+        {
+            <div style="background: #ffebee; color: #c62828; padding: 12px; border-radius: 8px; margin-bottom: 16px; text-align: center;">
+                @_mensagemErro
+            </div>
+        }
+
+        <div style="margin-bottom: 20px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">E-mail</label>
+            <input type="email" 
+                   @bind="_email" 
+                   placeholder="seu@email.com"
+                   @onkeypress="HandleKeyPress"
+                   style="margin-bottom: 0;" />
+        </div>
+
+        <div style="margin-bottom: 24px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600; color: #333;">Senha</label>
+            <input type="password" 
+                   @bind="_senha" 
+                   placeholder="••••••••"
+                   @onkeypress="HandleKeyPress"
+                   style="margin-bottom: 0;" />
+        </div>
+
+        <button class="btn btn-primary btn-block" @onclick="Entrar" disabled="@_carregando">
+            @if (_carregando)
+            {
+                <span>Entrando...</span>
+            }
+            else
+            {
+                <span>🔓 Entrar</span>
+            }
+        </button>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid #e0e0e0; text-align: center;">
+            <p style="color: #666; font-size: 14px; margin-bottom: 8px;">👤 Usuários de teste:</p>
+            <p style="color: #999; font-size: 13px; line-height: 1.6;">
+                <strong>Admin:</strong> admin@pim.local / Admin@123<br/>
+                <strong>Aluno:</strong> aluno@pim.local / Aluno@123
+            </p>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _email = "";
+    private string _senha = "";
+    private string _mensagemErro = "";
+    private bool _carregando = false;
+
+    protected override void OnInitialized()
+    {
+        if (ApiService.EstaAutenticado)
+        {
+            Navigation.NavigateTo("/chamados");
+        }
+    }
+
+    private async Task Entrar()
+    {
+        _mensagemErro = "";
+        
+        if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrWhiteSpace(_senha))
+        {
+            _mensagemErro = "Por favor, preencha e-mail e senha.";
+            return;
+        }
+
+        _carregando = true;
+        StateHasChanged();
+
+        try
+        {
+            var sucesso = await ApiService.LoginAsync(_email, _senha);
+            
+            if (sucesso)
+            {
+                Navigation.NavigateTo("/chamados", true);
+            }
+            else
+            {
+                _mensagemErro = "E-mail ou senha incorretos.";
+            }
+        }
+        catch (Exception ex)
+        {
+            _mensagemErro = $"Erro ao conectar: {ex.Message}. Verifique se a API está rodando.";
+        }
+        finally
+        {
+            _carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task HandleKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !_carregando)
+        {
+            await Entrar();
+        }
+    }
+}

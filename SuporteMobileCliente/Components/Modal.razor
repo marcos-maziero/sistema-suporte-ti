@@ -1,0 +1,58 @@
+@if (Visivel)
+{
+    <div class="modal-backdrop" @onclick="FecharSeClicarFora">
+        <div class="modal" @onclick:stopPropagation="true" style="@ObterEstiloTamanho()">
+            @if (MostrarHeader)
+            {
+                <div class="modal-header">
+                    <h3 class="modal-title">@Titulo</h3>
+                    <button class="modal-close" @onclick="Fechar">&times;</button>
+                </div>
+            }
+            <div class="modal-body">
+                @ChildContent
+            </div>
+            @if (MostrarFooter)
+            {
+                <div class="modal-footer">
+                    @FooterContent
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Visivel { get; set; }
+    [Parameter] public EventCallback<bool> VisivelChanged { get; set; }
+    [Parameter] public string Titulo { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public bool MostrarHeader { get; set; } = true;
+    [Parameter] public bool MostrarFooter { get; set; } = true;
+    [Parameter] public bool FecharAoClicarFora { get; set; } = true;
+    [Parameter] public string Tamanho { get; set; } = "md"; // sm, md, lg, xl
+
+    private async Task Fechar()
+    {
+        Visivel = false;
+        await VisivelChanged.InvokeAsync(Visivel);
+    }
+
+    private async Task FecharSeClicarFora()
+    {
+        if (FecharAoClicarFora)
+        {
+            await Fechar();
+        }
+    }
+
+    private string ObterEstiloTamanho() => Tamanho switch
+    {
+        "sm" => "max-width: 400px;",
+        "md" => "max-width: 600px;",
+        "lg" => "max-width: 800px;",
+        "xl" => "max-width: 1000px;",
+        _ => "max-width: 600px;"
+    };
+}

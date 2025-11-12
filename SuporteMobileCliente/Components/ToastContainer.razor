@@ -1,0 +1,70 @@
+@inject NotificacaoService NotificacaoService
+@implements IDisposable
+
+<div class="toast-container">
+    @foreach (var notificacao in _notificacoesVisiveis)
+    {
+        <div class="toast toast-@notificacao.Tipo animate-slideInRight">
+            <div class="toast-icon">@ObterIcone(notificacao.Tipo)</div>
+            <div class="toast-content">
+                <div class="toast-title">@notificacao.Titulo</div>
+                <div class="toast-message">@notificacao.Mensagem</div>
+            </div>
+            <button class="toast-close" @onclick="() => Fechar(notificacao.Id)">&times;</button>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Notificacao> _notificacoesVisiveis = new();
+    private System.Threading.Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        NotificacaoService.OnNotificacoesAtualizadas += AtualizarNotificacoes;
+        
+        // Timer para auto-fechar notificações
+        _timer = new System.Threading.Timer(_ => 
+        {
+            InvokeAsync(() =>
+            {
+                RemoverNotificacoesAntigas();
+                StateHasChanged();
+            });
+        }, null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private void AtualizarNotificacoes()
+    {
+        var novas = NotificacaoService.ObterNaoLidas().Take(5).ToList();
+        _notificacoesVisiveis = novas.Cast<Notificacao>().ToList();
+        StateHasChanged();
+    }
+
+    private void RemoverNotificacoesAntigas()
+    {
+        var agora = DateTime.Now;
+        _notificacoesVisiveis.RemoveAll(n => (agora - n.DataHora).TotalSeconds > 5);
+    }
+
+    private void Fechar(int id)
+    {
+        NotificacaoService.MarcarComoLida(id);
+        _notificacoesVisiveis.RemoveAll(n => n.Id == id);
+    }
+
+    private string ObterIcone(string tipo) => tipo switch
+    {
+        "success" => "✅",
+        "error" => "❌",
+        "warning" => "⚠️",
+        "info" => "ℹ️",
+        _ => "📢"
+    };
+
+    public void Dispose()
+    {
+        NotificacaoService.OnNotificacoesAtualizadas -= AtualizarNotificacoes;
+        _timer?.Dispose();
+    }
+}

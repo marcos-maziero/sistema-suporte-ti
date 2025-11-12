@@ -1,0 +1,158 @@
+@page "/chamados"
+@using SuporteMobileCliente.Services
+@inject ApiService ApiService
+@inject NavigationManager Navigation
+
+<PageTitle>Meus Chamados</PageTitle>
+
+<div class="mobile-header">
+    <div>
+        <h1>🎫 Chamados</h1>
+        <div class="user-info">@ApiService.UsuarioEmail</div>
+    </div>
+    <button class="logout-btn" @onclick="Sair">Sair</button>
+</div>
+
+<div class="mobile-content">
+    @if (_carregando)
+    {
+        <div class="loading">
+            <div class="loading-spinner"></div>
+        </div>
+    }
+    else if (_chamados.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <div class="empty-state-text">Nenhum chamado encontrado</div>
+            <p style="color: #999; font-size: 14px;">Clique no botão + para criar um novo chamado</p>
+        </div>
+    }
+    else
+    {
+        <!-- Filtros -->
+        <div style="display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 8px;">
+            <button class="@(_filtroStatus == "Todos" ? "btn btn-primary" : "btn btn-secondary")" 
+                    style="white-space: nowrap; padding: 8px 16px; font-size: 14px;"
+                    @onclick='() => FiltrarPorStatus("Todos")'>
+                Todos (@_chamados.Count)
+            </button>
+            <button class="@(_filtroStatus == "Aberto" ? "btn btn-warning" : "btn btn-secondary")" 
+                    style="white-space: nowrap; padding: 8px 16px; font-size: 14px;"
+                    @onclick='() => FiltrarPorStatus("Aberto")'>
+                Abertos (@_chamados.Count(c => c.Status == "Aberto"))
+            </button>
+            <button class="@(_filtroStatus == "EmAndamento" ? "btn btn-primary" : "btn btn-secondary")" 
+                    style="white-space: nowrap; padding: 8px 16px; font-size: 14px;"
+                    @onclick='() => FiltrarPorStatus("EmAndamento")'>
+                Em Andamento (@_chamados.Count(c => c.Status == "EmAndamento"))
+            </button>
+            <button class="@(_filtroStatus == "Resolvido" ? "btn btn-success" : "btn btn-secondary")" 
+                    style="white-space: nowrap; padding: 8px 16px; font-size: 14px;"
+                    @onclick='() => FiltrarPorStatus("Resolvido")'>
+                Resolvidos (@_chamados.Count(c => c.Status == "Resolvido"))
+            </button>
+        </div>
+
+        <div class="chamados-list">
+            @foreach (var chamado in ChamadosFiltrados)
+            {
+                <div class="chamado-card" @onclick="() => AbrirDetalhes(chamado.Id)">
+                    <div class="chamado-card-header">
+                        <div style="flex: 1;">
+                            <div class="chamado-card-title">@chamado.Titulo</div>
+                            <div class="chamado-card-date">
+                                🕒 @chamado.CriadoEm.ToString("dd/MM/yyyy HH:mm")
+                            </div>
+                        </div>
+                        <span class="badge badge-@(chamado.Status.ToLower().Replace(" ", "-"))">
+                            @chamado.Status
+                        </span>
+                    </div>
+                    
+                    <div style="color: #666; font-size: 14px; margin: 8px 0; line-height: 1.4;">
+                        @(chamado.Descricao.Length > 100 ? chamado.Descricao.Substring(0, 100) + "..." : chamado.Descricao)
+                    </div>
+
+                    <div class="chamado-card-meta">
+                        <span class="badge badge-@(chamado.Prioridade.ToLower())">
+                            @chamado.Prioridade
+                        </span>
+                        <span style="background: #f0f0f0; padding: 6px 12px; border-radius: 20px; font-size: 13px;">
+                            📁 @chamado.Categoria
+                        </span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<ChamadoDto> _chamados = new();
+    private bool _carregando = true;
+    private string _filtroStatus = "Todos";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!ApiService.EstaAutenticado)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        await CarregarChamados();
+    }
+
+    private async Task CarregarChamados()
+    {
+        _carregando = true;
+        StateHasChanged();
+
+        try
+        {
+            _chamados = await ApiService.ObterChamadosAsync();
+            _chamados = _chamados.OrderByDescending(c => c.CriadoEm).ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erro ao carregar chamados: {ex.Message}");
+        }
+        finally
+        {
+            _carregando = false;
+            StateHasChanged();
+        }
+    }
+
+    private List<ChamadoDto> ChamadosFiltrados
+    {
+        get
+        {
+            if (_filtroStatus == "Todos")
+                return _chamados;
+            
+            return _chamados.Where(c => c.Status == _filtroStatus).ToList();
+        }
+    }
+
+    private void FiltrarPorStatus(string status)
+    {
+        _filtroStatus = status;
+    }
+
+    private void AbrirDetalhes(int id)
+    {
+        Navigation.NavigateTo($"/chamado/{id}");
+    }
+
+    private void NovoChamado()
+    {
+        Navigation.NavigateTo("/novo-chamado");
+    }
+
+    private void Sair()
+    {
+        ApiService.Logout();
+    }
+}
